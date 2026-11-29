@@ -97,6 +97,7 @@ async function readWorkspaceRows(db, uid, options) {
       const feedback = (feedbacks[row.id] || []).map(item => {
         const history = (actionHistory[item.id] || []).map(actionFor);
         return { ...(item.is_legacy ? { legacyId: item.public_id } : { id: item.public_id }),
+          ...(item.revision_id ? { revisionId: item.revision_id } : {}),
           mode: item.mode, style: item.style, request: item.request_content, text: item.content,
           selected: Boolean(item.selected), adoptedAt: iso(item.adopted_at), createdAt: iso(item.created_at),
           regeneratedFrom: feedbackById.get(item.regenerated_from)?.public_id, nextNodeId: item.next_node_id || undefined,
@@ -235,7 +236,15 @@ async function persistWorkspace(db, uid, records, previous = { projects: [], nod
       const old = oldFeedback.get(key);
       const oldIndex = oldFeedbackOrder.get(key);
       if (oldIndex === index && same(old, item) && (before?.pinnedFeedbackId === key) === (node.pinnedFeedbackId === key)) continue;
-      await upsert(db, 'feedbacks', { id, node_id: node.id, public_id: key, is_legacy: !item.id,
+      // A saved review must keep the revision actually submitted, not the latest revision at save time.
+      // Legacy records have no reliable revision reference; never infer one from timestamps.
+      let revisionId = old ? old.revisionId || null : migration ? null : item.revisionId || null;
+      if (revisionId) {
+        const [[revision]] = await db.execute('SELECT node_id FROM node_revisions WHERE id=? FOR SHARE', [revisionId]);
+        if (revision && revision.node_id !== node.id) throw new Error('Feedback revision belongs to another node');
+        if (!revision) revisionId = null; // The original revision was deleted during generation.
+      }
+      await upsert(db, 'feedbacks', { id, node_id: node.id, revision_id: revisionId, public_id: key, is_legacy: !item.id,
         mode: item.mode || '', style: item.style || item.tone || '', request_content: item.request || '', content: item.text || '',
         selected: Boolean(item.adoptedAt || item.selected), adopted_at: timestamp(item.adoptedAt), pinned: node.pinnedFeedbackId === key,
         highlights: JSON.stringify(item.highlights || []), underlines: JSON.stringify(item.underlines || []), sort_order: index,

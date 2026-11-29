@@ -359,7 +359,6 @@ async function generateFeedback(req, res, draft, job) {
           model,
           store: false,
           max_output_tokens: 6000,
-          max_output_tokens: 6000,
           reasoning: {
             effort: "medium"
           },
@@ -396,7 +395,8 @@ async function generateFeedback(req, res, draft, job) {
         await Promise.allSettled(archiveIds.map(id => client.files.delete(id, { timeout: 5000, maxRetries: 0 })));
       }
 
-      item = { id: draft.requestId, ...draft, style: feedbackLabels[draft.mode], text, createdAt: new Date().toISOString() };
+      item = { id: draft.requestId, ...draft, style: feedbackLabels[draft.mode], text,
+        revisionId: revision?.id || null, createdAt: new Date().toISOString() };
       if (previous) item.regeneratedFrom = feedbackIdFor(req.node, previous);
       try {
         await saveFeedbackResponse(req.user.uid, draft.requestId, { item, usageId });

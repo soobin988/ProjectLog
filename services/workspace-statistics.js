@@ -6,7 +6,10 @@ async function projectStatistics(db, uid, projectId = null) {
     COALESCE(n.resolved_count,0) AS resolvedCount, COALESCE(f.feedback_count,0) AS feedbackCount,
     COALESCE(f.selected_count,0) AS selectedFeedbackCount, COALESCE(a.action_count,0) AS actionCount,
     COALESCE(a.success_count,0) AS actionSuccessCount, COALESCE(a.failed_count,0) AS actionFailedCount,
-    COALESCE(a.pending_count,0) AS actionPendingCount, COALESCE(t.todo_count,0) AS todoCount
+    COALESCE(a.pending_count,0) AS actionPendingCount, COALESCE(t.todo_count,0) AS todoCount,
+    COALESCE(latest.success_count,0) AS latestActionSuccessCount,
+    COALESCE(latest.failed_count,0) AS latestActionFailedCount,
+    COALESCE(latest.pending_count,0) AS latestActionPendingCount
     FROM scoped_projects p
     LEFT JOIN (SELECT project_id, COUNT(*) AS node_count, SUM(error_status <> '') AS issue_count,
       SUM(error_status='resolved') AS resolved_count FROM nodes JOIN scoped_projects sp ON sp.id=nodes.project_id GROUP BY project_id) n ON n.project_id=p.id
@@ -15,6 +18,11 @@ async function projectStatistics(db, uid, projectId = null) {
     LEFT JOIN (SELECT n.project_id, COUNT(*) AS action_count, SUM(a.result='success') AS success_count,
       SUM(a.result='failed') AS failed_count, SUM(a.result='pending') AS pending_count
       FROM feedback_actions a JOIN nodes n ON n.id=a.node_id JOIN scoped_projects sp ON sp.id=n.project_id GROUP BY n.project_id) a ON a.project_id=p.id
+    LEFT JOIN (SELECT project_id, SUM(result='success') AS success_count, SUM(result='failed') AS failed_count,
+      SUM(result='pending') AS pending_count FROM (SELECT n.project_id, a.result,
+        ROW_NUMBER() OVER (PARTITION BY a.feedback_id ORDER BY a.created_at DESC, a.id DESC) AS rn
+        FROM feedback_actions a JOIN nodes n ON n.id=a.node_id JOIN scoped_projects sp ON sp.id=n.project_id) ranked
+      WHERE rn=1 GROUP BY project_id) latest ON latest.project_id=p.id
     LEFT JOIN (SELECT project_id, COUNT(*) AS todo_count FROM todos JOIN scoped_projects sp ON sp.id=todos.project_id GROUP BY project_id) t ON t.project_id=p.id
     ORDER BY p.sort_order`, projectId ? [uid, projectId] : [uid]);
   return rows.map(row => {
@@ -22,7 +30,8 @@ async function projectStatistics(db, uid, projectId = null) {
     const rate = (part, total) => total ? Math.round(part / total * 1000) / 10 : 0;
     return { ...row, feedbackAdoptionRate: rate(row.selectedFeedbackCount, row.feedbackCount),
       issueResolutionRate: rate(row.resolvedCount, row.issueCount),
-      actionSuccessRate: rate(row.actionSuccessCount, row.actionSuccessCount + row.actionFailedCount) };
+      actionSuccessRate: rate(row.actionSuccessCount, row.actionSuccessCount + row.actionFailedCount),
+      latestActionSuccessRate: rate(row.latestActionSuccessCount, row.latestActionSuccessCount + row.latestActionFailedCount) };
   });
 }
 

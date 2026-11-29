@@ -45,13 +45,16 @@ async function createWorkspaceTables(db) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
     `CREATE TABLE IF NOT EXISTS feedbacks (
       id CHAR(36) PRIMARY KEY, node_id VARCHAR(80) NOT NULL, public_id VARCHAR(100) NOT NULL,
+      revision_id CHAR(36) DEFAULT NULL,
       is_legacy BOOLEAN NOT NULL DEFAULT FALSE, mode VARCHAR(40) NOT NULL, style VARCHAR(80) NOT NULL,
       request_content TEXT NOT NULL, content MEDIUMTEXT NOT NULL, selected BOOLEAN NOT NULL DEFAULT FALSE,
       adopted_at DATETIME(3), pinned BOOLEAN NOT NULL DEFAULT FALSE, regenerated_from CHAR(36), next_node_id VARCHAR(80),
       highlights JSON NOT NULL, underlines JSON NOT NULL, sort_order INT UNSIGNED NOT NULL,
       created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
       UNIQUE (node_id, public_id), INDEX (selected, node_id),
+      UNIQUE KEY uq_feedback_id_node (id, node_id),
       FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE,
+      CONSTRAINT fk_feedback_revision FOREIGN KEY (revision_id) REFERENCES node_revisions(id) ON DELETE SET NULL,
       FOREIGN KEY (regenerated_from) REFERENCES feedbacks(id) ON DELETE SET NULL,
       FOREIGN KEY (next_node_id) REFERENCES nodes(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
@@ -60,7 +63,7 @@ async function createWorkspaceTables(db) {
       action_content TEXT NOT NULL, result ENUM('success','failed','pending') NOT NULL DEFAULT 'pending', result_note TEXT NOT NULL,
       created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
       INDEX (feedback_id, created_at), INDEX (node_id), INDEX (result),
-      FOREIGN KEY (feedback_id) REFERENCES feedbacks(id) ON DELETE CASCADE,
+      CONSTRAINT fk_action_feedback_node FOREIGN KEY (feedback_id, node_id) REFERENCES feedbacks(id, node_id) ON DELETE CASCADE,
       FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
     `CREATE TABLE IF NOT EXISTS todos (

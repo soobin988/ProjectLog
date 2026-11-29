@@ -445,3 +445,11 @@ CREATE TABLE projectlog_ai_slots (
       id TINYINT UNSIGNED PRIMARY KEY, lease_token CHAR(36), expires_at DATETIME(3)
     ) ENGINE=InnoDB;
 INSERT INTO projectlog_ai_slots (id) VALUES (1),(2),(3),(4),(5),(6),(7),(8);
+
+-- ERD integrity upgrade. The next export will fold these into CREATE TABLE statements.
+ALTER TABLE feedbacks ADD COLUMN revision_id CHAR(36) DEFAULT NULL,
+  ADD UNIQUE KEY uq_feedback_id_node (id, node_id),
+  ADD CONSTRAINT fk_feedback_revision FOREIGN KEY (revision_id) REFERENCES node_revisions(id) ON DELETE SET NULL;
+ALTER TABLE feedback_actions ADD CONSTRAINT fk_action_feedback_node
+  FOREIGN KEY (feedback_id, node_id) REFERENCES feedbacks(id, node_id) ON DELETE CASCADE;
+ALTER TABLE feedback_actions DROP FOREIGN KEY feedback_actions_ibfk_1;

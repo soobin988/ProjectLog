@@ -29,6 +29,7 @@ async function exportSchema(db, root = path.resolve(__dirname, '..')) {
     const statement = row['Create Table'].replace(/ AUTO_INCREMENT=\d+/g, '');
     ddl.push(statement + (name === 'projectlog_users' ? ' AUTO_INCREMENT=10000' : '') + ';');
   }
+  if (ordered.includes('projectlog_ai_slots')) ddl.push('INSERT IGNORE INTO projectlog_ai_slots (id) VALUES (1),(2),(3),(4),(5),(6),(7),(8);');
   await mkdir(path.join(root, 'sql'), { recursive: true });
   await mkdir(path.join(root, 'docs'), { recursive: true });
   await writeFile(path.join(root, 'sql/schema.sql'), ddl.join('\n\n') + '\n');
