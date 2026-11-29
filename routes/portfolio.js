@@ -142,11 +142,14 @@ function formFiles(req, previous) {
   const removed = new Set([req.body?.removeFiles].flat());
   const rank = file => Number(value(req, 'order_' + file.id)) || previous.indexOf(file) + 1;
   return previous.filter(file => !removed.has(file.id)).sort((a, b) => rank(a) - rank(b)).map(file => {
+    const nameKey = 'filename_' + file.id;
+    const name = req.body?.[nameKey] === undefined ? file.name : value(req, nameKey);
+    if (!name || name.length > 200 || /[\u0000-\u001f\u007f]/.test(name)) throw fieldError('파일 이름은 1~200자로 입력해 주세요.');
     const key = 'caption_' + file.id;
-    if (file.type !== 'image' || req.body?.[key] === undefined) return file;
+    if (file.type !== 'image' || req.body?.[key] === undefined) return { ...file, name };
     const caption = value(req, key);
     if (caption.length > 200) throw fieldError('이미지 설명은 200자까지 입력할 수 있어요.');
-    return { ...file, caption };
+    return { ...file, name, caption };
   });
 }
 

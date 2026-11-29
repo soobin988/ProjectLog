@@ -4,7 +4,7 @@ window.enableSortableList = (list, { onChange, onCancel = () => {}, touchHandle 
   let drag;
   let ignoreDragClick = false;
   const cards = () => [...list.children].filter(card => !card.hidden);
-  const excluded = 'input, textarea, select, label, [data-remove-file], [data-delete-category]';
+  const excluded = 'input, textarea, select, label, [data-remove-file], [data-rename-file], [data-delete-category]';
 
   function reorder() {
     const source = drag.card;

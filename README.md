@@ -42,6 +42,10 @@ node --env-file=.env app.js
 
 ## 후속 수정 패치 적용 후
 
+서버 부하 최적화·GitHub 분석 이력 추가 변경은 기존 DB에 별도 오프라인 마이그레이션이 필요합니다. 적용 전 [검증 보고서와 systemd 업데이트 절차](docs/performance-upgrade.md)를 확인하세요. 기존 ERD 패치를 다시 적용하거나 `schema.sql`을 운영 DB에 import하지 않습니다.
+
+자료 유형별 전문 분석은 [프롬프트·분석 설정·추가 마이그레이션 안내](docs/specialized-analysis.md)를 확인하세요. 기존 DB는 사용량 테이블의 nullable 분석 메타데이터 5개 컬럼을 수동으로 추가한 뒤 앱을 시작합니다.
+
 이 패치는 `18e2047` 이후 코드에 적용합니다. `npm ci`로 이미지 처리 의존성 `sharp`를 설치하고 서버를 재시작하세요. 기존 DB에는 시작 시 프로필 이미지 해시 컬럼과 문의 정렬 인덱스가 자동으로 추가됩니다. 기존 DB에 `sql/schema.sql`을 다시 실행할 필요는 없습니다.
 
 - 프로젝트 삭제와 연결된 Portfolio의 정보 보존을 한 트랜잭션으로 처리합니다. 저장 충돌이나 실패 시 함께 롤백합니다.
@@ -105,7 +109,7 @@ AI 작업은 노드 피드백과 Portfolio 분석을 합쳐 서버 전체에서 
 - 프로젝트를 만들 때 색을 선택하거나, 상세 화면의 **수정**에서 이름, 설명, 색, 카테고리, 마감일을 변경합니다. 기본 색은 `#007fff`입니다.
 - 직접 작성한 제목·작업 내용, 실제 조치, 결과에는 프로젝트 색이 적용됩니다. 작업 기록 폼에서 각 항목의 **AI가 작성·수정한 …** 옵션을 선택하면 해당 항목이 회색으로 표시됩니다. AI 피드백은 기본적으로 회색입니다.
 - 프로젝트·작업 기록·할 일·피드백은 회원 UID로 연결된 관계형 테이블에 저장합니다. 회원가입 시 예시 프로젝트와 할 일 하나씩 생성합니다. 작업공간 테이블은 동시 수정 감지를 위한 버전 정보만 관리합니다.
-- 프로젝트 목록에서 작업 노드를 펼치고 오른쪽 끝의 **+**를 눌러 GitHub 링크, 코드, ZIP, 이미지 중 하나 이상을 등록합니다. 설명과 제목은 선택입니다. 이미지는 기록에서 미리 볼 수 있고, ZIP과 이미지는 다운로드할 수 있습니다. 파일은 노드당 최대 8개, 개당 8MB까지 저장 파일 옆의 `project-log-data.json.uploads` 폴더에 보관합니다.
+- 프로젝트 목록에서 작업 노드를 펼치고 오른쪽 끝의 **+**를 눌러 GitHub 링크, 코드, ZIP, 이미지, PDF·문서·텍스트·데이터 파일 중 하나 이상을 등록합니다. 설명과 제목은 선택입니다. 이미지는 기록에서 미리 볼 수 있고 첨부 파일은 다운로드할 수 있습니다. 파일은 노드당 최대 8개, 개당 8MB까지 저장 파일 옆의 `project-log-data.json.uploads` 폴더에 보관합니다.
 - 기존 노드의 **수정**에서 작업물과 설명을 편집할 수 있습니다.
 
 ## 소스
@@ -118,9 +122,7 @@ project-log/
 ├── routes/ / services/ / views/ / public/
 ├── sql/schema.sql
 ├── scripts/ / tests/ / docs/
-├── uploads/.gitkeep
-├── projectlog_erd.png / projectlog_erd.svg
-└── projectlog_erd_presentation.png / projectlog_erd_presentation.svg
+└── uploads/.gitkeep
 ```
 
 - `views/` — 화면별 EJS 템플릿과 공통 부분
@@ -167,9 +169,7 @@ node --env-file=.env scripts/verify-relational.js --compare-legacy
 
 ## ERD
 
-[전체 ERD PNG](projectlog_erd.png) · [전체 SVG](projectlog_erd.svg) · [발표용 PNG](projectlog_erd_presentation.png) · [발표용 SVG](projectlog_erd_presentation.svg)
-
-이미지와 [schema.sql](sql/schema.sql)은 실제 MySQL 스키마에서 생성했습니다. ERD를 다시 생성할 때만 Graphviz용 `@viz-js/viz`와 `playwright`, Chrome이 필요하며 웹 실행에는 필요하지 않습니다. 별도 도구 폴더에 설치하고 `.env.example`의 도구 경로를 지정하는 방법은 [DB 안내](docs/database-migration.md)에 있습니다.
+[schema.sql](sql/schema.sql)과 [ERD 메타데이터](docs/schema-metadata.json)는 실제 테스트 MySQL 스키마에서 생성했습니다. 전체·발표용 관계 정의는 `docs/projectlog_erd.dot`, `docs/projectlog_erd_presentation.dot`에 보관합니다. 사용자 요청에 따라 PNG·SVG 이미지 파일은 삭제했으며 추가로 생성하지 않습니다.
 
 ## GitHub에 올리기
 

@@ -7,7 +7,6 @@ for (const form of document.querySelectorAll('form[data-confirm]')) {
 if (avatarForm) {
   const button = avatarForm.querySelector('[data-avatar-button]');
   const picker = avatarForm.elements.avatar;
-  const image = avatarForm.querySelector('[data-avatar-image]');
   const status = avatarForm.querySelector('[data-avatar-status]');
   button.addEventListener('click', () => picker.click());
   picker.addEventListener('change', async () => {
@@ -20,7 +19,8 @@ if (avatarForm) {
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || '프로필 사진을 저장하지 못했어요.');
       }
-      image.src = avatarForm.action + '?v=' + Date.now();
+      const source = avatarForm.action + '?v=' + Date.now();
+      for (const image of document.querySelectorAll('[data-avatar-image]')) image.src = source;
       status.textContent = '프로필 사진을 바꿨어요.';
     } catch (error) {
       status.textContent = error.message;
@@ -284,19 +284,70 @@ for (const picker of document.querySelectorAll('[data-artifact-picker]')) {
 
 for (const picker of document.querySelectorAll('[data-portfolio-resources]')) {
   const status = picker.querySelector('[data-resource-status]');
+  const previews = picker.querySelector('[data-resource-previews]');
+  let previewUrls = [];
   const fileButtons = [...picker.querySelectorAll('[data-resource-file]')];
   const choices = fileButtons.map(button => ({
     button,
     input: picker.closest('form').elements.namedItem(button.dataset.resourceFile),
     label: button.dataset.resourceFile === 'images' ? '이미지' : '파일'
   }));
-  for (const { button, input } of choices) {
-    button.addEventListener('click', () => input.click());
-    input.addEventListener('change', () => {
-      status.textContent = choices
+  function releasePreviews() {
+    for (const url of previewUrls) URL.revokeObjectURL(url);
+    previewUrls = [];
+  }
+  function showSelectedFiles() {
+    releasePreviews();
+    previews.replaceChildren();
+    for (const { input, label } of choices) {
+      for (const file of input.files) {
+        const card = document.createElement('article');
+        card.className = 'portfolio-file-edit';
+        const preview = document.createElement('div');
+        preview.className = 'portfolio-file-preview';
+        if (input.name === 'images') {
+          const image = document.createElement('img');
+          const url = URL.createObjectURL(file);
+          previewUrls.push(url);
+          image.src = url;
+          image.alt = file.name;
+          preview.append(image);
+        } else {
+          preview.textContent = /\.pdf$/i.test(file.name) ? 'PDF' : 'ZIP';
+          preview.setAttribute('aria-hidden', 'true');
+        }
+        const details = document.createElement('div');
+        details.className = 'portfolio-file-details';
+        const name = document.createElement('strong');
+        name.textContent = file.name;
+        const description = document.createElement('span');
+        description.className = 'muted';
+        description.textContent = label + ' · 저장 예정';
+        details.append(name, description);
+        card.append(preview, details);
+        previews.append(card);
+      }
+    }
+    previews.hidden = !previews.children.length;
+    status.textContent = choices
         .filter(choice => choice.input.files.length)
         .map(choice => choice.label + ' ' + choice.input.files.length + '개 선택')
         .join(' · ');
+    if (previews.children.length) status.textContent += ' · 저장하면 반영돼요.';
+  }
+  for (const { button, input } of choices) {
+    button.addEventListener('click', () => input.click());
+    input.addEventListener('change', showSelectedFiles);
+  }
+  window.addEventListener('pagehide', releasePreviews);
+  window.addEventListener('pageshow', showSelectedFiles);
+  const githubButton = picker.querySelector('[data-resource-github]');
+  if (githubButton) {
+    const githubFields = document.getElementById(githubButton.getAttribute('aria-controls'));
+    githubButton.addEventListener('click', () => {
+      githubFields.hidden = false;
+      githubButton.setAttribute('aria-expanded', 'true');
+      githubFields.querySelector('input').focus();
     });
   }
   const linkButton = picker.querySelector('[data-resource-link]');
@@ -309,6 +360,16 @@ for (const picker of document.querySelectorAll('[data-portfolio-resources]')) {
 }
 
 for (const form of document.querySelectorAll('[data-feedback-form]')) {
+  const analysisChoice = form.querySelector('[name="analysisType"]');
+  const analysisHint = form.querySelector('[data-analysis-hint]');
+  const initialHint = analysisHint?.dataset.autoHint || analysisHint?.textContent;
+  form.addEventListener('input', () => {
+    const requestId = form.querySelector('[name="requestId"]');
+    if (requestId && typeof globalThis.crypto?.randomUUID === 'function') requestId.value = globalThis.crypto.randomUUID();
+    if (analysisHint && analysisChoice) analysisHint.textContent = analysisChoice.value === 'auto'
+      ? initialHint + ' 요청 내용을 변경하면 제출 시 판별 결과가 달라질 수 있습니다.'
+      : '선택한 분석 유형: ' + analysisChoice.options[analysisChoice.selectedIndex].textContent + ' · 자동 판별보다 우선 적용합니다.';
+  });
   const button = form.querySelector('button');
   const content = form.closest('[data-feedback-request-content]');
   const overlay = document.querySelector('[data-feedback-analysis-overlay]');

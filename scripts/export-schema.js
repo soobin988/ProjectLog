@@ -45,7 +45,7 @@ if (require.main === module) {
     if (!pool) throw new Error('PROJECT_LOG_MYSQL_URL is required');
     await portfolioDb(); await usageDb();
     const metadata = await exportSchema(pool);
-    console.log('Exported actual schema:', metadata.tables.length, 'tables,', metadata.relations.length, 'foreign keys');
+    console.log('Exported actual schema:', metadata.tables.length, 'tables,', new Set(metadata.relations.map(edge => edge.child + ':' + edge.constraintName)).size, 'foreign key constraints');
   })().catch(error => { console.error(error.message); process.exitCode = 1; }).finally(() => pool?.end());
 }
 

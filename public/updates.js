@@ -81,9 +81,11 @@
   }
   retry.addEventListener('click', () => loadUpdates(retryAppend));
   more.addEventListener('click', () => loadUpdates(true));
-  document.querySelector('[data-open-settings]').addEventListener('click', () => {
-    if (tabs.find(tab => tab.dataset.settingsTab === 'updates').getAttribute('aria-selected') === 'true') loadUpdates();
-  });
+  for (const trigger of document.querySelectorAll('[data-open-settings]')) {
+    trigger.addEventListener('click', () => {
+      if (trigger.dataset.settingsSection !== 'user' && tabs.find(tab => tab.dataset.settingsTab === 'updates').getAttribute('aria-selected') === 'true') loadUpdates();
+    });
+  }
   const publisher = document.getElementById('update-publisher');
   if (publisher) {
     document.querySelector('[data-open-update-publisher]').addEventListener('click', () => publisher.showModal());

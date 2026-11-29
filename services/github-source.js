@@ -2,8 +2,8 @@
 const MAX_CHARS = 60000;
 const MAX_FILE_BYTES = 30000;
 const MAX_SELECTED = 15;
-const cache = new Map();
-let cacheBytes = 0;
+const { cache } = require('./github-cache');
+const { ruleSelection, importDependencies } = require('./github-selection');
 const shaPattern = /^[a-f0-9]{40}$/i;
 const excludedFolders = /^(?:node_modules|vendor|dist|build|coverage|\.git|\.next|\.nuxt|\.venv|venv|__pycache__|uploads?|backups?|target|bin|obj)$/i;
 const textExtensions = /\.(?:[cm]?[jt]sx?|json|md|txt|html?|css|scss|sass|less|ejs|vue|svelte|py|rb|php|go|rs|java|kt|kts|cs|c|h|cpp|hpp|sql|ya?ml|toml|ini|xml|graphql|gql|sh|ps1|dockerfile)$/i;
@@ -35,8 +35,8 @@ function redact(content) {
   return content
     .replace(/-----BEGIN [^-\r\n]*PRIVATE KEY-----[\s\S]*?-----END [^-\r\n]*PRIVATE KEY-----/g, '[REDACTED PRIVATE KEY]')
     .replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[A-Z0-9]{16})\b/g, '[REDACTED TOKEN]')
-    .replace(/(\b[\w.-]*(?:secret|password|passwd|api[_-]?key|access[_-]?token)[\w.-]*["']?\s*[:=]\s*)[^\r\n]+/gi, '$1[REDACTED]')
-    .replace(/(\w+:\/\/[^\s:/]+:)[^\s@/]+@/g, '$1[REDACTED]@');
+    .replace(/(\b[\w.-]{0,128}(?:secret|password|passwd|api[_-]?key|access[_-]?token)[\w.-]{0,128}["']?\s*[:=]\s*)[^\r\n]+/gi, '$1[REDACTED]')
+    .replace(/(\b[a-z][a-z0-9+.-]{0,31}:\/\/[^\s:/]+:)[^\s@/]+@/gi, '$1[REDACTED]@');
 }
 
 async function readJson(response, maxBytes) {
@@ -57,17 +57,6 @@ async function readJson(response, maxBytes) {
     }
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } finally { await reader.cancel().catch(() => {}); }
-}
-
-function cacheFile(key, content) {
-  const bytes = Buffer.byteLength(content);
-  while (cache.size && (cache.size >= 256 || cacheBytes + bytes > 8 * 1024 * 1024)) {
-    const oldest = cache.keys().next().value;
-    cacheBytes -= cache.get(oldest).bytes;
-    cache.delete(oldest);
-  }
-  cache.set(key, { content, bytes, expires: Date.now() + 15 * 60 * 1000 });
-  cacheBytes += bytes;
 }
 
 async function collectGitHubSource(input, { question = '', selectFiles, fetchImpl = fetch, token = process.env.GITHUB_TOKEN?.trim() } = {}) {
@@ -138,7 +127,8 @@ async function collectGitHubSource(input, { question = '', selectFiles, fetchImp
     source.commit = commit.sha;
     source.ref = ref;
     source.scope = scope;
-    const tree = await api(repoPath + '/git/trees/' + commit.commit.tree.sha + '?recursive=1', { maxBytes: 4 * 1024 * 1024 });
+    const tree = JSON.parse(await cache.getOrLoad('tree:' + repoPath + ':' + commit.commit.tree.sha,
+      async () => JSON.stringify(await api(repoPath + '/git/trees/' + commit.commit.tree.sha + '?recursive=1', { maxBytes: 4 * 1024 * 1024 })), 60000));
     if (!Array.isArray(tree.tree)) throw new Error('GitHub 파일 목록을 읽을 수 없습니다.');
     const scoped = tree.tree.filter(file => !scope || file.path === scope || parsed.kind !== 'blob' && file.path.startsWith(scope + '/'));
     const candidates = scoped.filter(file => file.type === 'blob' && ['100644', '100755'].includes(file.mode) &&
@@ -169,21 +159,16 @@ async function collectGitHubSource(input, { question = '', selectFiles, fetchImp
         attempted.add(path);
         if (file.size > MAX_CHARS - chars) { source.skipped.push({ path, reason: '입력 예산 초과' }); continue; }
         try {
-          const key = repoPath + ':' + source.commit + ':' + file.sha;
-          const saved = cache.get(key);
-          let content;
-          if (saved && saved.expires > Date.now()) content = saved.content;
-          else {
-            if (saved) { cache.delete(key); cacheBytes -= saved.bytes; }
+          const key = 'blob:' + repoPath + ':' + file.sha;
+          const content = await cache.getOrLoad(key, async () => {
             const blob = await api(repoPath + '/git/blobs/' + file.sha, { maxBytes: 80000 });
             if (blob.encoding !== 'base64' || typeof blob.content !== 'string') throw new Error('지원하지 않는 파일 형식');
             const bytes = Buffer.from(blob.content, 'base64');
             if (bytes.length > MAX_FILE_BYTES) throw new Error('파일 크기 제한 초과');
-            content = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-            if (content.includes('\0') || content.startsWith('version https://git-lfs.github.com/spec/')) throw new Error('바이너리 또는 Git LFS 파일');
-            content = redact(content);
-            cacheFile(key, content);
-          }
+            const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+            if (decoded.includes('\0') || decoded.startsWith('version https://git-lfs.github.com/spec/')) throw new Error('바이너리 또는 Git LFS 파일');
+            return redact(decoded);
+          }, 15 * 60 * 1000);
           if (content.length > MAX_CHARS - chars) { source.skipped.push({ path, reason: '입력 예산 초과' }); continue; }
           chars += content.length;
           source.files.push({ path, content });
@@ -194,14 +179,41 @@ async function collectGitHubSource(input, { question = '', selectFiles, fetchImp
       }
     }
     if (small) await readPaths(candidates.map(file => file.path), 40);
-    else if (selectFiles && manifest.length) {
-      for (let round = 0; round < 2 && attempted.size < MAX_SELECTED && chars < MAX_CHARS; round++) {
-        const paths = await selectFiles({ question, files: manifest, readFiles: source.files,
-          attempted: [...attempted], remainingChars: MAX_CHARS - chars, remainingFiles: MAX_SELECTED - attempted.size, round });
-        if (!Array.isArray(paths)) throw new Error('AI 파일 선택 결과를 읽을 수 없습니다.');
-        const before = attempted.size;
-        await readPaths(paths, MAX_SELECTED);
-        if (source.warning || before === attempted.size) break;
+    else if (manifest.length) {
+      const rules = ruleSelection(manifest, question);
+      await readPaths(rules.paths, MAX_SELECTED);
+      async function dependencies() {
+        let result;
+        for (let pass = 0; pass < MAX_SELECTED; pass++) {
+          result = importDependencies(source.files, visible);
+          const next = result.paths.filter(file => !attempted.has(file));
+          if (!next.length || attempted.size >= MAX_SELECTED || chars >= MAX_CHARS || source.warning) break;
+          const before = attempted.size;
+          await readPaths(next, MAX_SELECTED);
+          if (attempted.size === before) break;
+        }
+        return result;
+      }
+      let dependency = await dependencies();
+      const sentPaths = new Set(), sentContents = new Set();
+      for (let round = 0; selectFiles && round < 2 && attempted.size < MAX_SELECTED && chars < MAX_CHARS && !source.warning; round++) {
+        if (rules.specific && !dependency.missing.length) break;
+        const unseenFiles = manifest.filter(file => !attempted.has(file.path) && !sentPaths.has(file.path));
+        if (!unseenFiles.length) break;
+        const newContents = source.files.filter(file => !sentContents.has(file.path));
+        unseenFiles.forEach(file => sentPaths.add(file.path));
+        newContents.forEach(file => sentContents.add(file.path));
+        try {
+          const paths = await selectFiles({ question, files: unseenFiles, readFiles: newContents,
+            missingImports: dependency.missing, attempted: [...attempted], remainingChars: MAX_CHARS - chars,
+            remainingFiles: MAX_SELECTED - attempted.size, round });
+          if (!Array.isArray(paths)) throw new Error('Invalid selection');
+          await readPaths(paths, MAX_SELECTED);
+          dependency = await dependencies();
+        } catch {
+          source.warning = 'AI 파일 선택을 완료하지 못해 규칙 기반으로 수집한 파일을 전달합니다.';
+          break;
+        }
       }
     }
     source.status = source.files.length ? 'read' : 'unavailable';

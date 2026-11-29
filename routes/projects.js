@@ -231,7 +231,7 @@ router.get(base + '/report', async (req, res) => {
   const resolvedCount = statistics ? statistics.resolvedCount : countResolved(records);
   const dates = [...new Set(records.map(node => node.date))].sort();
   res.render('report', {
-    page: 'projects', title: '완료 리포트', records, dates, issueCount, resolvedCount,
+    page: 'projects', title: '완료 리포트', records, dates, issueCount, resolvedCount, statistics,
     feedbackCount: statistics ? statistics.feedbackCount : records.reduce((total, node) => total + node.feedback.length, 0)
   });
 });

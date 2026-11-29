@@ -13,7 +13,7 @@ async function main() {
   const groups = {
     accounts: ['projectlog_users', 'projectlog_sessions', 'projectlog_user_avatars', 'projectlog_workspaces', 'projectlog_member_epochs'],
     projects: ['projects', 'nodes', 'node_revisions', 'node_files'],
-    feedback: ['feedbacks', 'feedback_actions', 'projectlog_ai_usage', 'projectlog_feedback_requests', 'projectlog_ai_slots'],
+    feedback: ['feedbacks', 'feedback_actions', 'repository_analyses', 'projectlog_ai_usage', 'projectlog_feedback_requests', 'projectlog_ai_slots'],
     activity: ['todos', 'activity_logs', 'alerts', 'projectlog_activity'],
     portfolio: metadata.tables.map(table => table.name).filter(name => name.startsWith('portfolio')),
     service: ['projectlog_suggestions', 'projectlog_guest_suggestions', 'projectlog_updates', 'projectlog_member_settings', 'projectlog_dashboard_settings']
@@ -28,17 +28,18 @@ async function main() {
     node_revisions: ['id','node_id','version','content'], node_files: ['id','node_id','revision_id','original_name','file_path'],
     feedbacks: ['id','node_id','revision_id','mode','content','selected','created_at'], feedback_actions: ['id','feedback_id','node_id','action_content','result','created_at'],
     projectlog_feedback_requests: ['user_id','request_id','node_id','status','updated_at'], projectlog_ai_slots: ['id','lease_token','expires_at'],
+    repository_analyses: ['feedback_id','repository_name','commit_sha','analyzed_files','model','reasoning_effort'],
     todos: ['id','user_id','project_id','feedback_id','title','status','due_date'],
     activity_logs: ['id','user_id','project_id','node_id','activity_type','progress','created_at'],
-    projectlog_ai_usage: ['id','uid','project_id','node_id','feedback_id','model','input_tokens','output_tokens','estimated_cost'],
+    projectlog_ai_usage: ['id','feedback_id','analysis_type','prompt_version','analysis_depth','model','reasoning_effort','max_output_tokens'],
     portfolios: ['id','user_id','project_id','title','is_public'], portfolio_files: ['id','portfolio_id','original_name','file_path','is_thumbnail','sort_order'],
     portfolio_analyses: ['id','user_id','portfolio_id','analysis_content'],
     projectlog_workspaces: ['uid','version','storage_version']
   };
   const presentationTables = new Set(['projectlog_users','projects','nodes','node_revisions','node_files','feedbacks','feedback_actions','todos',
-    'portfolios','portfolio_files','portfolio_links','portfolio_technologies','portfolio_analyses']);
+    'portfolios','portfolio_files','portfolio_links','portfolio_technologies','portfolio_analyses','repository_analyses','projectlog_ai_usage']);
   const presentationEdges = new Set(['projects:user_id','nodes:project_id','nodes:parent_node_id','node_revisions:node_id','node_files:node_id',
-    'feedbacks:node_id','feedbacks:revision_id','feedback_actions:feedback_id','todos:project_id','portfolios:user_id','portfolios:project_id',
+    'feedbacks:node_id','feedbacks:revision_id','feedback_actions:feedback_id','repository_analyses:feedback_id','projectlog_ai_usage:feedback_id','todos:project_id','portfolios:user_id','portfolios:project_id',
     'portfolio_files:portfolio_id','portfolio_links:portfolio_id','portfolio_technologies:portfolio_id','portfolio_analyses:portfolio_id']);
   const browser = await chromium.launch({ executablePath: process.env.PROJECT_LOG_CHROME || undefined });
   try {
@@ -56,13 +57,17 @@ async function main() {
         dot.push('subgraph cluster_' + group + ' { label="' + titles[group] + '"; color="#e1e5e9"; style="rounded"; fontcolor="#526579"; margin=20;');
         for (const table of included) {
           const foreignKeys = new Set(metadata.relations.filter(edge => edge.child === table.name).map(edge => edge.columnName));
-          const columns = table.columns.filter(column => column.columnKey === 'PRI' || foreignKeys.has(column.name) || (desired[table.name] ? desired[table.name].includes(column.name)
+          const columns = table.columns.filter(column => !presentation || column.columnKey === 'PRI' || foreignKeys.has(column.name) || (desired[table.name] ? desired[table.name].includes(column.name)
             : ['title','settings','layout','message','version','member_limit','technology','link_type','url','created_at'].includes(column.name)));
           const rows = columns.map(column => {
-            const kind = [column.columnKey === 'PRI' ? 'PK' : '', foreignKeys.has(column.name) ? 'FK' : ''].filter(Boolean).join('/');
+            const kind = [column.columnKey === 'PRI' ? 'PK' : '', foreignKeys.has(column.name) ? 'FK' : '', column.columnKey === 'UNI' ? 'UQ' : ''].filter(Boolean).join('/');
             const type = column.type.replace(/enum\(.+\)/, 'enum');
-            return '<TR><TD ALIGN="LEFT"><FONT COLOR="#007fff">' + (kind || '&#160;') + '</FONT></TD><TD ALIGN="LEFT">' + escape(column.name) + '</TD><TD ALIGN="LEFT"><FONT COLOR="#7a838e">' + escape(type) + '</FONT></TD></TR>';
+            return '<TR><TD ALIGN="LEFT"><FONT COLOR="#007fff">' + (kind || '&#160;') + '</FONT></TD><TD ALIGN="LEFT">' + escape(column.name) + '</TD><TD ALIGN="LEFT"><FONT COLOR="#7a838e">' + escape(type) + (column.nullable === 'YES' ? ' NULL' : ' NOT NULL') + '</FONT></TD></TR>';
           });
+          if (!presentation) {
+            const uniqueKeys = Object.values(Object.groupBy((metadata.indexes || []).filter(index => index.tableName === table.name && Number(index.nonUnique) === 0 && index.name !== 'PRIMARY'), index => index.name));
+            for (const key of uniqueKeys) rows.push('<TR><TD COLSPAN="3" ALIGN="LEFT"><FONT COLOR="#526579">UNIQUE (' + escape(key.map(column => column.columnName).join(', ')) + ')</FONT></TD></TR>');
+          }
           const resultLegend = table.name === 'feedback_actions' ? '<TR><TD COLSPAN="3"><FONT COLOR="#1769aa">success | failed | pending</FONT></TD></TR>' : '';
           dot.push('"' + table.name + '" [group="' + group + '", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7" BGCOLOR="#f4f6f8"><TR><TD COLSPAN="3" BGCOLOR="' + colors[group] + '"><FONT COLOR="white"><B>' + table.name + '</B></FONT></TD></TR>' + rows.join('') + resultLegend + '</TABLE>>];');
         }
@@ -88,7 +93,7 @@ async function main() {
       await fs.writeFile(path.join(root, 'docs', (presentation ? 'projectlog_erd_presentation' : 'projectlog_erd') + '.dot'), source);
       const rendered = viz.render(source, { format: 'svg', engine: 'dot' });
       if (rendered.status !== 'success' || rendered.errors.some(error => error.level === 'error')) throw new Error(JSON.stringify(rendered.errors));
-      const svg = rendered.output;
+      let svg = rendered.output;
       const filename = presentation ? 'projectlog_erd_presentation' : 'projectlog_erd';
       await fs.writeFile(path.join(root, filename + '.svg'), svg);
       await fs.writeFile(path.join(root, 'docs', filename + '.dot'), source);
@@ -97,6 +102,18 @@ async function main() {
       const height = Math.ceil(width * viewBox[3] / viewBox[2]);
       const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
       await page.setContent('<style>html,body{margin:0;background:white}svg{display:block;width:100vw;height:auto}</style>' + svg);
+      svg = await page.evaluate(() => {
+        const svg = document.querySelector('svg');
+        const labels = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        for (const label of svg.querySelectorAll('.cluster > text')) {
+          label.setAttribute('style', 'paint-order:stroke;stroke:white;stroke-width:4px;stroke-linejoin:round');
+          labels.append(label);
+        }
+        svg.querySelector('g.graph').append(labels);
+        for (const label of svg.querySelectorAll('.edge > text')) label.setAttribute('style', 'paint-order:stroke;stroke:white;stroke-width:3px;stroke-linejoin:round');
+        return svg.outerHTML;
+      });
+      await fs.writeFile(path.join(root, filename + '.svg'), svg);
       await page.screenshot({ path: path.join(root, filename + '.png'), fullPage: true });
       await page.close();
       console.log('Generated', filename, width + 'x' + height, tables.length + ' tables');

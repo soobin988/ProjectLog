@@ -46,6 +46,7 @@ const back = followUp?.back || nodeOrigin || '/projects/' + project.id + (node.i
           <%- include('partials/artifact-icon', { icon: 'image' }) %>
           이미지
         </button>
+        <button class="button" type="button" aria-pressed="false" aria-controls="artifact-document">문서·텍스트</button>
         <% if (!requiresArtifact || node.revision?.link) { %>
           <button class="button" type="button" aria-pressed="false" aria-controls="artifact-link">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-7 7-1 1a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 6a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-1 1"/></svg>
@@ -65,6 +66,7 @@ const back = followUp?.back || nodeOrigin || '/projects/' + project.id + (node.i
         </div>
         <label id="artifact-zip">ZIP 파일<input type="file" name="files" accept=".zip" multiple><span class="muted">노드당 최대 <%= maxFiles %>개 · 파일당 8MB</span></label>
         <label id="artifact-image">이미지 파일<input type="file" name="files" accept=".png,.jpg,.jpeg,.gif,.webp" multiple><span class="muted">PNG, JPG, GIF, WEBP · 노드당 최대 <%= maxFiles %>개 · 파일당 8MB</span></label>
+        <label id="artifact-document">문서·텍스트·코드·데이터<input type="file" name="files" accept=".pdf,.docx,.xlsx,.txt,.md,.log,.csv,.tsv,.json,.js,.cjs,.mjs,.jsx,.ts,.tsx,.py,.java,.go,.rs,.sql,.html,.css,.xml,.yaml,.yml,.toml,.rb,.php,.cs" multiple><span class="muted">노드당 최대 <%= maxFiles %>개 · 파일당 8MB · 텍스트는 UTF-8</span></label>
         <% if (node.revision?.files?.length) { %>
           <ul class="artifact-list">
             <% for (const file of node.revision.files) { %><li><%= file.name %></li><% } %>

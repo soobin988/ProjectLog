@@ -1,28 +1,28 @@
 async function projectStatistics(db, uid, projectId = null) {
   const [rows] = await db.execute(`WITH scoped_projects AS (
     SELECT * FROM projects WHERE user_id=? ${projectId ? 'AND id=?' : ''}
+  ), scoped_actions AS (
+    SELECT n.project_id,a.result,ROW_NUMBER() OVER (PARTITION BY a.feedback_id ORDER BY a.created_at DESC,a.id DESC) rn
+    FROM feedback_actions a JOIN nodes n ON n.id=a.node_id JOIN scoped_projects sp ON sp.id=n.project_id
   ) SELECT p.id, p.title, p.progress, p.status,
     COALESCE(n.node_count,0) AS nodeCount, COALESCE(n.issue_count,0) AS issueCount,
     COALESCE(n.resolved_count,0) AS resolvedCount, COALESCE(f.feedback_count,0) AS feedbackCount,
     COALESCE(f.selected_count,0) AS selectedFeedbackCount, COALESCE(a.action_count,0) AS actionCount,
     COALESCE(a.success_count,0) AS actionSuccessCount, COALESCE(a.failed_count,0) AS actionFailedCount,
     COALESCE(a.pending_count,0) AS actionPendingCount, COALESCE(t.todo_count,0) AS todoCount,
-    COALESCE(latest.success_count,0) AS latestActionSuccessCount,
-    COALESCE(latest.failed_count,0) AS latestActionFailedCount,
-    COALESCE(latest.pending_count,0) AS latestActionPendingCount
+    COALESCE(a.latest_success_count,0) AS latestActionSuccessCount,
+    COALESCE(a.latest_failed_count,0) AS latestActionFailedCount,
+    COALESCE(a.latest_pending_count,0) AS latestActionPendingCount
     FROM scoped_projects p
     LEFT JOIN (SELECT project_id, COUNT(*) AS node_count, SUM(error_status <> '') AS issue_count,
       SUM(error_status='resolved') AS resolved_count FROM nodes JOIN scoped_projects sp ON sp.id=nodes.project_id GROUP BY project_id) n ON n.project_id=p.id
     LEFT JOIN (SELECT n.project_id, COUNT(*) AS feedback_count, SUM(f.selected) AS selected_count
       FROM feedbacks f JOIN nodes n ON n.id=f.node_id JOIN scoped_projects sp ON sp.id=n.project_id GROUP BY n.project_id) f ON f.project_id=p.id
-    LEFT JOIN (SELECT n.project_id, COUNT(*) AS action_count, SUM(a.result='success') AS success_count,
-      SUM(a.result='failed') AS failed_count, SUM(a.result='pending') AS pending_count
-      FROM feedback_actions a JOIN nodes n ON n.id=a.node_id JOIN scoped_projects sp ON sp.id=n.project_id GROUP BY n.project_id) a ON a.project_id=p.id
-    LEFT JOIN (SELECT project_id, SUM(result='success') AS success_count, SUM(result='failed') AS failed_count,
-      SUM(result='pending') AS pending_count FROM (SELECT n.project_id, a.result,
-        ROW_NUMBER() OVER (PARTITION BY a.feedback_id ORDER BY a.created_at DESC, a.id DESC) AS rn
-        FROM feedback_actions a JOIN nodes n ON n.id=a.node_id JOIN scoped_projects sp ON sp.id=n.project_id) ranked
-      WHERE rn=1 GROUP BY project_id) latest ON latest.project_id=p.id
+    LEFT JOIN (SELECT a.project_id, COUNT(*) AS action_count, SUM(a.result='success') AS success_count,
+      SUM(a.result='failed') AS failed_count, SUM(a.result='pending') AS pending_count,
+      SUM(a.rn=1 AND a.result='success') AS latest_success_count, SUM(a.rn=1 AND a.result='failed') AS latest_failed_count,
+      SUM(a.rn=1 AND a.result='pending') AS latest_pending_count
+      FROM scoped_actions a GROUP BY a.project_id) a ON a.project_id=p.id
     LEFT JOIN (SELECT project_id, COUNT(*) AS todo_count FROM todos JOIN scoped_projects sp ON sp.id=todos.project_id GROUP BY project_id) t ON t.project_id=p.id
     ORDER BY p.sort_order`, projectId ? [uid, projectId] : [uid]);
   return rows.map(row => {
@@ -44,12 +44,11 @@ async function dashboardSummary(db, uid) {
 
 async function userStatistics(db, uid) {
   const projects = await projectStatistics(db, uid);
-  const [[totals]] = await db.execute(`SELECT COUNT(*) AS projectCount, COALESCE(SUM(status='complete'),0) AS completedProjectCount,
-    COALESCE(SUM(status='work'),0) AS activeProjectCount FROM projects WHERE user_id=?`, [uid]);
-  const [[issues]] = await db.execute(`SELECT COUNT(*) AS issueCount, COALESCE(SUM(n.error_status='resolved'),0) AS resolvedCount
-    FROM nodes n JOIN projects p ON p.id=n.project_id WHERE p.user_id=? AND n.error_status<>''`, [uid]);
-  const [[feedback]] = await db.execute(`SELECT COUNT(*) AS feedbackCount, COALESCE(SUM(f.selected),0) AS selectedFeedbackCount
-    FROM feedbacks f JOIN nodes n ON n.id=f.node_id JOIN projects p ON p.id=n.project_id WHERE p.user_id=?`, [uid]);
+  const totals = { projectCount: projects.length, completedProjectCount: projects.filter(project => project.status === 'complete').length,
+    activeProjectCount: projects.filter(project => project.status === 'work').length };
+  const sum = key => projects.reduce((total, project) => total + project[key], 0);
+  const issues = { issueCount: sum('issueCount'), resolvedCount: sum('resolvedCount') };
+  const feedback = { feedbackCount: sum('feedbackCount'), selectedFeedbackCount: sum('selectedFeedbackCount') };
   const [recentActivity] = await db.execute(`SELECT id, project_id AS projectId, node_id AS nodeId, activity_type AS type,
     description, created_at AS createdAt FROM activity_logs WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 20`, [uid]);
   const [dailyActivity] = await db.execute(`SELECT DATE(DATE_ADD(created_at, INTERVAL 9 HOUR)) AS date, COUNT(*) AS count

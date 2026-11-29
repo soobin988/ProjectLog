@@ -71,7 +71,13 @@
                   </div>
                 <% } %>
                 <div class="portfolio-file-details">
-                  <strong><%= file.name %></strong>
+                  <div class="portfolio-file-name-row" data-file-name-row>
+                    <strong data-file-name><%= file.name %></strong>
+                    <button class="portfolio-file-rename" type="button" aria-label="<%= file.name %> 이름 수정" title="파일 이름 수정" data-rename-file>
+                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z"/></svg>
+                    </button>
+                  </div>
+                  <input name="filename_<%= file.id %>" value="<%= file.name %>" maxlength="200" aria-label="파일 이름" data-file-name-input hidden>
                   <% if (file.type === 'image') { %>
                     <label>이미지 설명<input name="caption_<%= file.id %>" value="<%= file.caption %>" maxlength="200"></label>
                   <% } %>

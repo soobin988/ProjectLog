@@ -1,0 +1,484 @@
+{
+  "baselineCommit": "f572d2a85b9e59b4ccdec9f6625d408b28c177f7",
+  "environment": {
+    "node": "v24.22.1",
+    "mysql": "8.4.13",
+    "platform": "win32",
+    "bufferPoolMiB": 32,
+    "notes": "Isolated loopback MySQL; synthetic data; mocked external API; one warmed HTTP sample per operation; transaction control excluded from SQL count; row bytes are UTF-8 JSON serialization, not MySQL wire bytes; timings/RSS are observations, not production guarantees."
+  },
+  "http": {
+    "small": {
+      "before": {
+        "nodeVersion": "v24.22.1",
+        "size": "small",
+        "fixture": {
+          "projects": 3,
+          "nodes": 15,
+          "revisions": 45,
+          "feedbacks": 30,
+          "actions": 90
+        },
+        "results": [
+          {
+            "name": "dashboard",
+            "sql": 13,
+            "writes": 0,
+            "rows": 37,
+            "bytes": 8050,
+            "milliseconds": 42.83,
+            "rss": 99110912,
+            "heapUsed": 25705432,
+            "rssDelta": 1482752,
+            "heapDelta": 4750320
+          },
+          {
+            "name": "project_detail",
+            "sql": 10,
+            "writes": 0,
+            "rows": 58,
+            "bytes": 44434,
+            "milliseconds": 41.73,
+            "rss": 107073536,
+            "heapUsed": 25935800,
+            "rssDelta": 1523712,
+            "heapDelta": 4584344
+          },
+          {
+            "name": "project_strip",
+            "sql": 8,
+            "writes": 0,
+            "rows": 55,
+            "bytes": 43438,
+            "milliseconds": 16.56,
+            "rss": 99545088,
+            "heapUsed": 23256464,
+            "rssDelta": -8790016,
+            "heapDelta": 1498608
+          },
+          {
+            "name": "feedback_generate",
+            "sql": 47,
+            "writes": 16,
+            "rows": 251,
+            "bytes": 212501,
+            "milliseconds": 82.66,
+            "rss": 100659200,
+            "heapUsed": 26113552,
+            "rssDelta": 937984,
+            "heapDelta": 4197728
+          },
+          {
+            "name": "highlight",
+            "sql": 19,
+            "writes": 5,
+            "rows": 60,
+            "bytes": 45189,
+            "milliseconds": 32.48,
+            "rss": 100933632,
+            "heapUsed": 24846936,
+            "rssDelta": 225280,
+            "heapDelta": 2131768
+          },
+          {
+            "name": "highlight_noop",
+            "sql": 18,
+            "writes": 4,
+            "rows": 60,
+            "bytes": 45225,
+            "milliseconds": 15.02,
+            "rss": 101085184,
+            "heapUsed": 24685496,
+            "rssDelta": 155648,
+            "heapDelta": 1245552
+          }
+        ],
+        "modelCalls": 1
+      },
+      "after": {
+        "nodeVersion": "v24.22.1",
+        "size": "small",
+        "fixture": {
+          "projects": 3,
+          "nodes": 15,
+          "revisions": 45,
+          "feedbacks": 30,
+          "actions": 90
+        },
+        "results": [
+          {
+            "name": "dashboard",
+            "sql": 13,
+            "writes": 0,
+            "rows": 37,
+            "bytes": 7675,
+            "milliseconds": 45.04,
+            "rss": 98656256,
+            "heapUsed": 25717520,
+            "rssDelta": 1486848,
+            "heapDelta": 4748392
+          },
+          {
+            "name": "project_detail",
+            "sql": 10,
+            "writes": 0,
+            "rows": 58,
+            "bytes": 44059,
+            "milliseconds": 37.6,
+            "rss": 106479616,
+            "heapUsed": 25479192,
+            "rssDelta": 999424,
+            "heapDelta": 4113136
+          },
+          {
+            "name": "project_strip",
+            "sql": 4,
+            "writes": 0,
+            "rows": 10,
+            "bytes": 1743,
+            "milliseconds": 13.81,
+            "rss": 99217408,
+            "heapUsed": 22933424,
+            "rssDelta": -8474624,
+            "heapDelta": 1164968
+          },
+          {
+            "name": "feedback_generate",
+            "sql": 31,
+            "writes": 12,
+            "rows": 16,
+            "bytes": 8096,
+            "milliseconds": 79.01,
+            "rss": 99274752,
+            "heapUsed": 23392424,
+            "rssDelta": 0,
+            "heapDelta": 1556512
+          },
+          {
+            "name": "highlight",
+            "sql": 12,
+            "writes": 3,
+            "rows": 10,
+            "bytes": 4277,
+            "milliseconds": 23.78,
+            "rss": 99647488,
+            "heapUsed": 24243408,
+            "rssDelta": 217088,
+            "heapDelta": 1705168
+          },
+          {
+            "name": "highlight_noop",
+            "sql": 9,
+            "writes": 0,
+            "rows": 10,
+            "bytes": 4349,
+            "milliseconds": 7.86,
+            "rss": 99864576,
+            "heapUsed": 23608720,
+            "rssDelta": 167936,
+            "heapDelta": 574912
+          }
+        ],
+        "modelCalls": 1
+      }
+    },
+    "large": {
+      "before": {
+        "nodeVersion": "v24.22.1",
+        "size": "large",
+        "fixture": {
+          "projects": 40,
+          "nodes": 1000,
+          "revisions": 3000,
+          "feedbacks": 2000,
+          "actions": 6000
+        },
+        "results": [
+          {
+            "name": "dashboard",
+            "sql": 13,
+            "writes": 0,
+            "rows": 165,
+            "bytes": 39668,
+            "milliseconds": 77.14,
+            "rss": 132366336,
+            "heapUsed": 40349608,
+            "rssDelta": 1298432,
+            "heapDelta": 8550328
+          },
+          {
+            "name": "project_detail",
+            "sql": 10,
+            "writes": 0,
+            "rows": 332,
+            "bytes": 239025,
+            "milliseconds": 236.1,
+            "rss": 133902336,
+            "heapUsed": 42819184,
+            "rssDelta": -5332992,
+            "heapDelta": 10645968
+          },
+          {
+            "name": "project_strip",
+            "sql": 8,
+            "writes": 0,
+            "rows": 292,
+            "bytes": 225752,
+            "milliseconds": 132.51,
+            "rss": 133681152,
+            "heapUsed": 37788600,
+            "rssDelta": 950272,
+            "heapDelta": 4950432
+          },
+          {
+            "name": "feedback_generate",
+            "sql": 47,
+            "writes": 16,
+            "rows": 12419,
+            "bytes": 11292308,
+            "milliseconds": 444.86,
+            "rss": 181702656,
+            "heapUsed": 52783368,
+            "rssDelta": 47857664,
+            "heapDelta": 19617336
+          },
+          {
+            "name": "highlight",
+            "sql": 19,
+            "writes": 5,
+            "rows": 334,
+            "bytes": 239781,
+            "milliseconds": 95.6,
+            "rss": 182587392,
+            "heapUsed": 49298480,
+            "rssDelta": 1986560,
+            "heapDelta": 4116024
+          },
+          {
+            "name": "highlight_noop",
+            "sql": 18,
+            "writes": 4,
+            "rows": 334,
+            "bytes": 239817,
+            "milliseconds": 84.43,
+            "rss": 182468608,
+            "heapUsed": 49739040,
+            "rssDelta": -606208,
+            "heapDelta": 3428208
+          }
+        ],
+        "modelCalls": 1
+      },
+      "after": {
+        "nodeVersion": "v24.22.1",
+        "size": "large",
+        "fixture": {
+          "projects": 40,
+          "nodes": 1000,
+          "revisions": 3000,
+          "feedbacks": 2000,
+          "actions": 6000
+        },
+        "results": [
+          {
+            "name": "dashboard",
+            "sql": 13,
+            "writes": 0,
+            "rows": 165,
+            "bytes": 34638,
+            "milliseconds": 87.39,
+            "rss": 132239360,
+            "heapUsed": 40228216,
+            "rssDelta": 1679360,
+            "heapDelta": 8409816
+          },
+          {
+            "name": "project_detail",
+            "sql": 10,
+            "writes": 0,
+            "rows": 332,
+            "bytes": 233995,
+            "milliseconds": 215.21,
+            "rss": 133677056,
+            "heapUsed": 42727952,
+            "rssDelta": -4882432,
+            "heapDelta": 10541712
+          },
+          {
+            "name": "project_strip",
+            "sql": 4,
+            "writes": 0,
+            "rows": 67,
+            "bytes": 14112,
+            "milliseconds": 31.35,
+            "rss": 132624384,
+            "heapUsed": 37195608,
+            "rssDelta": -495616,
+            "heapDelta": 4347240
+          },
+          {
+            "name": "feedback_generate",
+            "sql": 31,
+            "writes": 12,
+            "rows": 53,
+            "bytes": 16710,
+            "milliseconds": 65.18,
+            "rss": 133505024,
+            "heapUsed": 34949456,
+            "rssDelta": 643072,
+            "heapDelta": 1992760
+          },
+          {
+            "name": "highlight",
+            "sql": 12,
+            "writes": 3,
+            "rows": 47,
+            "bytes": 12891,
+            "milliseconds": 20.62,
+            "rss": 133861376,
+            "heapUsed": 34701952,
+            "rssDelta": 258048,
+            "heapDelta": 1182128
+          },
+          {
+            "name": "highlight_noop",
+            "sql": 9,
+            "writes": 0,
+            "rows": 47,
+            "bytes": 12963,
+            "milliseconds": 8.41,
+            "rss": 133963776,
+            "heapUsed": 34518656,
+            "rssDelta": 90112,
+            "heapDelta": 624280
+          }
+        ],
+        "modelCalls": 1
+      }
+    }
+  },
+  "github": {
+    "before": {
+      "cold": {
+        "github": 8,
+        "selection": 2,
+        "selectionChars": 3885,
+        "finalAnalysisCalls": 1,
+        "deliveredFiles": [
+          5
+        ],
+        "milliseconds": 33.82
+      },
+      "repeat": {
+        "github": 3,
+        "selection": 2,
+        "selectionChars": 3885,
+        "finalAnalysisCalls": 1,
+        "deliveredFiles": [
+          5
+        ],
+        "milliseconds": 1.28
+      },
+      "new_commit_same_tree": {
+        "github": 8,
+        "selection": 2,
+        "selectionChars": 3885,
+        "finalAnalysisCalls": 1,
+        "deliveredFiles": [
+          5
+        ],
+        "milliseconds": 4.49
+      },
+      "concurrent_cold": {
+        "github": 16,
+        "selection": 4,
+        "selectionChars": 7770,
+        "finalAnalysisCalls": 2,
+        "deliveredFiles": [
+          5,
+          5
+        ],
+        "milliseconds": 1.66
+      }
+    },
+    "after": {
+      "cold": {
+        "github": 8,
+        "selection": 0,
+        "selectionChars": 0,
+        "finalAnalysisCalls": 1,
+        "deliveredFiles": [
+          5
+        ],
+        "milliseconds": 5.71
+      },
+      "repeat": {
+        "github": 2,
+        "selection": 0,
+        "selectionChars": 0,
+        "finalAnalysisCalls": 1,
+        "deliveredFiles": [
+          5
+        ],
+        "milliseconds": 0.9
+      },
+      "new_commit_same_tree": {
+        "github": 2,
+        "selection": 0,
+        "selectionChars": 0,
+        "finalAnalysisCalls": 1,
+        "deliveredFiles": [
+          5
+        ],
+        "milliseconds": 0.55
+      },
+      "concurrent_cold": {
+        "github": 10,
+        "selection": 0,
+        "selectionChars": 0,
+        "finalAnalysisCalls": 2,
+        "deliveredFiles": [
+          5,
+          5
+        ],
+        "milliseconds": 2.34
+      }
+    }
+  },
+  "statistics": {
+    "before": {
+      "milliseconds": [
+        99.64660000000003,
+        102.03620000000001,
+        104.27800000000002,
+        105.66899999999998,
+        107.1748,
+        111.39460000000008,
+        112.87639999999999
+      ],
+      "median": 105.66899999999998,
+      "plan": [
+        {
+          "EXPLAIN": "-> Nested loop left join  (cost=1.17e+6 rows=0) (actual time=114..115 rows=40 loops=1)\n    -> Nested loop left join  (cost=320619 rows=0) (actual time=114..114 rows=40 loops=1)\n        -> Nested loop left join  (cost=108100 rows=0) (actual time=44.1..44.2 rows=40 loops=1)\n            -> Nested loop left join  (cost=1841 rows=0) (actual time=15.1..15.1 rows=40 loops=1)\n                -> Nested loop left join  (cost=110 rows=0) (actual time=4.07..4.11 rows=40 loops=1)\n                    -> Sort: sort_order  (cost=4.25 rows=40) (actual time=0.0899..0.0949 rows=40 loops=1)\n                        -> Filter: (projects.user_id = 10000)  (cost=4.25 rows=40) (actual time=0.0327..0.0527 rows=40 loops=1)\n                            -> Table scan on projects  (cost=4.25 rows=40) (actual time=0.0313..0.0492 rows=40 loops=1)\n                    -> Index lookup on n using <auto_key0> (project_id=projects.id)  (cost=0.253..2.67 rows=10.6) (actual time=0.0999..0.1 rows=1 loops=40)\n                        -> Materialize  (cost=0..0 rows=0) (actual time=3.97..3.97 rows=40 loops=1)\n                            -> Table scan on <temporary>  (actual time=3.92..3.93 rows=40 loops=1)\n                                -> Aggregate using temporary table  (actual time=3.92..3.92 rows=40 loops=1)\n                                    -> Nested loop inner join  (cost=375 rows=1058) (actual time=0.131..2.96 rows=1000 loops=1)\n                                        -> Covering index lookup on projects using user_id (user_id=10000)  (cost=4.62 rows=40) (actual time=0.0465..0.0713 rows=40 loops=1)\n                                        -> Index lookup on nodes using project_id (project_id=projects.id)  (cost=6.68 rows=26.5) (actual time=0.014..0.0708 rows=25 loops=40)\n                -> Index lookup on f using <auto_key0> (project_id=projects.id)  (cost=0.25..4.09 rows=16.4) (actual time=0.275..0.275 rows=1 loops=40)\n                    -> Materialize  (cost=0..0 rows=0) (actual time=11..11 rows=40 loops=1)\n                        -> Table scan on <temporary>  (actual time=10.9..10.9 rows=40 loops=1)\n                            -> Aggregate using temporary table  (actual time=10.9..10.9 rows=40 loops=1)\n                                -> Nested loop inner join  (cost=713 rows=1637) (actual time=0.0392..9.58 rows=2001 loops=1)\n                                    -> Nested loop inner join  (cost=140 rows=1058) (actual time=0.0225..0.756 rows=1000 loops=1)\n                                        -> Covering index lookup on projects using user_id (user_id=10000)  (cost=4.62 rows=40) (actual time=0.0124..0.0342 rows=40 loops=1)\n                                        -> Covering index lookup on n using project_id (project_id=projects.id)  (cost=0.806 rows=26.5) (actual time=0.00581..0.017 rows=25 loops=40)\n                                    -> Index lookup on f using node_id (node_id=n.id)  (cost=0.387 rows=1.55) (actual time=0.00817..0.00866 rows=2 loops=1000)\n            -> Index lookup on a using <auto_key0> (project_id=projects.id)  (cost=0.25..15.3 rows=61.4) (actual time=0.725..0.726 rows=1 loops=40)\n                -> Materialize  (cost=0..0 rows=0) (actual time=29..29 rows=40 loops=1)\n                    -> Table scan on <temporary>  (actual time=28.9..28.9 rows=40 loops=1)\n                        -> Aggregate using temporary table  (actual time=28.9..28.9 rows=40 loops=1)\n                            -> Nested loop inner join  (cost=2289 rows=6140) (actual time=0.0784..22.5 rows=6000 loops=1)\n                                -> Nested loop inner join  (cost=140 rows=1058) (actual time=0.046..0.861 rows=1000 loops=1)\n                                    -> Covering index lookup on projects using user_id (user_id=10000)  (cost=4.62 rows=40) (actual time=0.0346..0.0611 rows=40 loops=1)\n                                    -> Covering index lookup on n using project_id (project_id=projects.id)  (cost=0.806 rows=26.5) (actual time=0.00666..0.0189 rows=25 loops=40)\n                                -> Index lookup on a using node_id (node_id=n.id)  (cost=1.45 rows=5.8) (actual time=0.0203..0.0213 rows=6 loops=1000)\n        -> Index lookup on latest using <auto_key0> (project_id=projects.id)  (cost=0.25..0.5 rows=2) (actual time=1.75..1.75 rows=1 loops=40)\n            -> Materialize  (cost=0..0 rows=0) (actual time=70.2..70.2 rows=40 loops=1)\n                -> Table scan on <temporary>  (actual time=70.1..70.1 rows=40 loops=1)\n                    -> Aggregate using temporary table  (actual time=70.1..70.1 rows=40 loops=1)\n                        -> Index lookup on ranked using <auto_key0> (rn=1)  (cost=0.35..3.5 rows=10) (actual time=67.9..68.3 rows=2000 loops=1)\n                            -> Materialize  (cost=0..0 rows=0) (actual time=67.8..67.8 rows=6000 loops=1)\n                                -> Window aggregate: row_number() OVER (PARTITION BY a.feedback_id ORDER BY a.created_at desc,a.id desc )   (actual time=58.1..63 rows=6000 loops=1)\n                                    -> Sort: a.feedback_id, a.created_at DESC, a.id DESC  (actual time=58.1..59.1 rows=6000 loops=1)\n                                        -> Stream results  (cost=4453 rows=5536) (actual time=0.102..43.9 rows=6000 loops=1)\n                                            -> Nested loop inner join  (cost=4453 rows=5536) (actual time=0.0979..40.7 rows=6000 loops=1)\n                                                -> Nested loop inner join  (cost=2515 rows=5536) (actual time=0.0914..23.2 rows=6000 loops=1)\n                                                    -> Table scan on a  (cost=578 rows=5536) (actual time=0.0823..2.22 rows=6000 loops=1)\n                                                    -> Single-row index lookup on n using PRIMARY (id=a.node_id)  (cost=0.25 rows=1) (actual time=0.00322..0.00324 rows=1 loops=6000)\n                                                -> Filter: (projects.user_id = 10000)  (cost=0.25 rows=1) (actual time=0.00273..0.00279 rows=1 loops=6000)\n                                                    -> Single-row index lookup on projects using PRIMARY (id=n.project_id)  (cost=0.25 rows=1) (actual time=0.00262..0.00264 rows=1 loops=6000)\n    -> Index lookup on t using <auto_key0> (project_id=projects.id)  (cost=0.25..1 rows=4) (actual time=0.00527..0.00541 rows=1 loops=40)\n        -> Materialize  (cost=0..0 rows=0) (actual time=0.187..0.187 rows=40 loops=1)\n            -> Table scan on <temporary>  (actual time=0.151..0.154 rows=40 loops=1)\n                -> Aggregate using temporary table  (actual time=0.151..0.151 rows=40 loops=1)\n                    -> Nested loop inner join  (cost=18.6 rows=40) (actual time=0.0223..0.11 rows=40 loops=1)\n                        -> Covering index lookup on projects using user_id (user_id=10000)  (cost=4.62 rows=40) (actual time=0.0153..0.0233 rows=40 loops=1)\n                        -> Covering index lookup on todos using project_id (project_id=projects.id)  (cost=0.253 rows=1) (actual time=0.0017..0.00206 rows=1 loops=40)\n"
+        }
+      ]
+    },
+    "after": {
+      "milliseconds": [
+        72.55809999999997,
+        73.43370000000004,
+        74.846,
+        75.28129999999987,
+        75.9797000000001,
+        76.14890000000014,
+        80.31620000000021
+      ],
+      "median": 75.28129999999987,
+      "plan": [
+        {
+          "EXPLAIN": "-> Nested loop left join  (cost=480951 rows=0) (actual time=76.8..77 rows=40 loops=1)\n    -> Nested loop left join  (cost=97663 rows=0) (actual time=76.6..76.8 rows=40 loops=1)\n        -> Nested loop left join  (cost=1841 rows=0) (actual time=14.6..14.7 rows=40 loops=1)\n            -> Nested loop left join  (cost=110 rows=0) (actual time=4.48..4.52 rows=40 loops=1)\n                -> Sort: sort_order  (cost=4.25 rows=40) (actual time=0.0444..0.0501 rows=40 loops=1)\n                    -> Filter: (projects.user_id = 10000)  (cost=4.25 rows=40) (actual time=0.0128..0.0281 rows=40 loops=1)\n                        -> Table scan on projects  (cost=4.25 rows=40) (actual time=0.0119..0.0252 rows=40 loops=1)\n                -> Index lookup on n using <auto_key0> (project_id=projects.id)  (cost=0.253..2.67 rows=10.6) (actual time=0.112..0.112 rows=1 loops=40)\n                    -> Materialize  (cost=0..0 rows=0) (actual time=4.43..4.43 rows=40 loops=1)\n                        -> Table scan on <temporary>  (actual time=4.4..4.4 rows=40 loops=1)\n                            -> Aggregate using temporary table  (actual time=4.4..4.4 rows=40 loops=1)\n                                -> Nested loop inner join  (cost=375 rows=1058) (actual time=0.0299..3.33 rows=1000 loops=1)\n                                    -> Covering index lookup on projects using user_id (user_id=10000)  (cost=4.62 rows=40) (actual time=0.0074..0.0373 rows=40 loops=1)\n                                    -> Index lookup on nodes using project_id (project_id=projects.id)  (cost=6.68 rows=26.5) (actual time=0.0138..0.0807 rows=25 loops=40)\n            -> Index lookup on f using <auto_key0> (project_id=projects.id)  (cost=0.25..4.09 rows=16.4) (actual time=0.254..0.254 rows=1 loops=40)\n                -> Materialize  (cost=0..0 rows=0) (actual time=10.1..10.1 rows=40 loops=1)\n                    -> Table scan on <temporary>  (actual time=10.1..10.1 rows=40 loops=1)\n                        -> Aggregate using temporary table  (actual time=10.1..10.1 rows=40 loops=1)\n                            -> Nested loop inner join  (cost=713 rows=1637) (actual time=0.0449..8.89 rows=2001 loops=1)\n                                -> Nested loop inner join  (cost=140 rows=1058) (actual time=0.027..0.883 rows=1000 loops=1)\n                                    -> Covering index lookup on projects using user_id (user_id=10000)  (cost=4.62 rows=40) (actual time=0.0135..0.0285 rows=40 loops=1)\n                                    -> Covering index lookup on n using project_id (project_id=projects.id)  (cost=0.806 rows=26.5) (actual time=0.0056..0.0203 rows=25 loops=40)\n                                -> Index lookup on f using node_id (node_id=n.id)  (cost=0.387 rows=1.55) (actual time=0.00739..0.00784 rows=2 loops=1000)\n        -> Index lookup on a using <auto_key0> (project_id=projects.id)  (cost=0.25..13.8 rows=55.4) (actual time=1.55..1.55 rows=1 loops=40)\n            -> Materialize  (cost=0..0 rows=0) (actual time=62..62 rows=40 loops=1)\n                -> Table scan on <temporary>  (actual time=62..62 rows=40 loops=1)\n                    -> Aggregate using temporary table  (actual time=62..62 rows=40 loops=1)\n                        -> Table scan on a  (cost=2.5..2.5 rows=0) (actual time=51.1..51.6 rows=6000 loops=1)\n                            -> Materialize CTE scoped_actions  (cost=0..0 rows=0) (actual time=51.1..51.1 rows=6000 loops=1)\n                                -> Window aggregate: row_number() OVER (PARTITION BY a.feedback_id ORDER BY a.created_at desc,a.id desc )   (actual time=44.1..49.1 rows=6000 loops=1)\n                                    -> Sort: a.feedback_id, a.created_at DESC, a.id DESC  (actual time=44.1..44.9 rows=6000 loops=1)\n                                        -> Stream results  (cost=4453 rows=5536) (actual time=0.128..35.2 rows=6000 loops=1)\n                                            -> Nested loop inner join  (cost=4453 rows=5536) (actual time=0.124..31.8 rows=6000 loops=1)\n                                                -> Nested loop inner join  (cost=2515 rows=5536) (actual time=0.117..19.5 rows=6000 loops=1)\n                                                    -> Table scan on a  (cost=578 rows=5536) (actual time=0.108..2.71 rows=6000 loops=1)\n                                                    -> Single-row index lookup on n using PRIMARY (id=a.node_id)  (cost=0.25 rows=1) (actual time=0.00268..0.0027 rows=1 loops=6000)\n                                                -> Filter: (projects.user_id = 10000)  (cost=0.25 rows=1) (actual time=0.00187..0.00193 rows=1 loops=6000)\n                                                    -> Single-row index lookup on projects using PRIMARY (id=n.project_id)  (cost=0.25 rows=1) (actual time=0.00176..0.00178 rows=1 loops=6000)\n    -> Index lookup on t using <auto_key0> (project_id=projects.id)  (cost=0.25..1 rows=4) (actual time=0.00549..0.00563 rows=1 loops=40)\n        -> Materialize  (cost=0..0 rows=0) (actual time=0.196..0.196 rows=40 loops=1)\n            -> Table scan on <temporary>  (actual time=0.152..0.155 rows=40 loops=1)\n                -> Aggregate using temporary table  (actual time=0.151..0.151 rows=40 loops=1)\n                    -> Nested loop inner join  (cost=18.6 rows=40) (actual time=0.0244..0.112 rows=40 loops=1)\n                        -> Covering index lookup on projects using user_id (user_id=10000)  (cost=4.62 rows=40) (actual time=0.0175..0.0255 rows=40 loops=1)\n                        -> Covering index lookup on todos using project_id (project_id=projects.id)  (cost=0.253 rows=1) (actual time=0.00168..0.00203 rows=1 loops=40)\n"
+        }
+      ]
+    }
+  }
+}

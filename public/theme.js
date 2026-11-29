@@ -57,7 +57,12 @@
     }
 
     applyTheme(theme);
-    document.querySelector('[data-open-settings]').addEventListener('click', () => dialog.showModal());
+    for (const trigger of document.querySelectorAll('[data-open-settings]')) {
+      trigger.addEventListener('click', () => {
+        if (trigger.dataset.settingsSection === 'user') dialog.querySelector('[data-settings-tab="user"]').click();
+        dialog.showModal();
+      });
+    }
     dialog.addEventListener('change', event => {
       if (event.target.name !== 'theme') return;
       applyTheme(event.target.value);

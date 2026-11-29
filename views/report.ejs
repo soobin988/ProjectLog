@@ -6,6 +6,9 @@
     <article class="panel stat"><span><%= label %></span><strong><%= number %></strong></article>
   <% } %>
 </section>
+<% if (statistics) { %>
+  <p class="muted">현재 조치 성공률 <%= statistics.latestActionSuccessRate %>% (피드백별 최신 상태 기준, 대기 제외) · 전체 조치 이력 성공률 <%= statistics.actionSuccessRate %>%</p>
+<% } %>
 <div class="feedback-grid report-grid">
   <section class="panel form-panel"><h2>작업 추이</h2>
     <% if (!dates.length) { %><p class="muted">분석할 작업 기록이 없습니다.</p><% } %>

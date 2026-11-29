@@ -19,9 +19,12 @@
         <div data-feedback-recovery <%= recoveredText ? '' : 'hidden' %>>
           <label>생성된 답변<textarea rows="10" readonly data-recovered-text><%= recoveredText %></textarea></label>
         </div>
+        <label>분석 유형<select name="analysisType" required><% for (const [type, label] of Object.entries(typeLabels)) { %><option value="<%= type %>" <%= type === draft.analysisType ? 'selected' : '' %>><%= label %></option><% } %></select></label>
+        <p class="muted" data-analysis-hint data-auto-hint="자동 판별 예상: <%= typeLabels[detectedAnalysis.type] %> · <%= detectedAnalysis.reason %> 제출 시 실제 자료로 다시 판별합니다."><% if (draft.analysisType === 'auto') { %>자동 판별 예상: <%= typeLabels[detectedAnalysis.type] %> · <%= detectedAnalysis.reason %> 제출 시 실제 자료로 다시 판별합니다.<% } else { %>선택한 분석 유형: <%= typeLabels[draft.analysisType] %> · 자동 판별보다 우선 적용합니다.<% } %></p>
         <label>답변 성격<select name="style" required><% for (const [mode, label] of Object.entries(styles)) { %><option value="<%= mode %>" <%= mode === draft.mode ? 'selected' : '' %>><%= label %></option><% } %></select></label>
+        <label>분석 깊이<select name="analysisDepth" required><% for (const [depth, label] of Object.entries(depthLabels)) { %><option value="<%= depth %>" <%= depth === draft.analysisDepth ? 'selected' : '' %>><%= label %></option><% } %></select></label>
         <label>요청 내용<textarea name="request" rows="6" maxlength="3000" placeholder="예. 이 오류가 재발하지 않도록 확인할 항목을 알려줘." required><%= draft.request %></textarea></label>
-        <p class="muted">요청 내용과 이 노드의 작업 기록 및 첨부 코드를 OpenAI로 전송합니다.<% if (imageCount) { %> 첨부 이미지 <%= imageCount %>장도 함께 전송합니다.<% } %><% if (archiveCount) { %> 첨부 ZIP <%= archiveCount %>개도 검토를 위해 전송합니다.<% } %></p>
+        <p class="muted">요청 내용과 이 노드의 작업 기록 및 첨부 자료를 OpenAI로 전송합니다.<% if (imageCount) { %> 첨부 이미지 <%= imageCount %>장도 함께 전송합니다.<% } %><% if (archiveCount) { %> 첨부 ZIP <%= archiveCount %>개는 안전하게 추출한 핵심 텍스트만 전송합니다.<% } %></p>
         <button class="button dark feedback-submit" type="submit">
           <span class="feedback-submit-label"><span aria-hidden="true">✦</span> <%= regenerating ? '추가 피드백 생성' : '요청하기' %></span>
         </button>

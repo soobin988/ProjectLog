@@ -52,14 +52,14 @@ test('large repository selects by manifest then reads missing dependencies, reje
     question: 'email authentication', selectFiles: async selection => {
       rounds.push(selection);
       assert.equal(selection.question, 'email authentication');
-      if (selection.round === 0) return ['src/0.js', 'src/0.js', '.env', 'https://evil.test/file', '../secret.js'];
       assert.equal(selection.readFiles[0].content, 'import "./1.js"');
-      return ['src/1.js'];
+      assert.ok(!selection.files.some(file => selection.attempted.includes(file.path)));
+      return ['src/4.js', 'src/4.js', '.env', 'https://evil.test/file', '../secret.js'];
     } });
   assert.equal(result.mode, 'selected');
-  assert.deepEqual(result.files.map(file => file.path), ['src/0.js', 'src/1.js']);
-  assert.equal(rounds.length, 2);
-  assert.equal(f.calls.filter(call => call.url.pathname.includes('/git/blobs/')).length, 2);
+  assert.deepEqual(result.files.map(file => file.path), ['src/0.js', 'src/1.js', 'src/2.js', 'src/3.js', 'src/4.js']);
+  assert.equal(rounds.length, 1);
+  assert.equal(f.calls.filter(call => call.url.pathname.includes('/git/blobs/')).length, 5);
 });
 
 test('selection obeys total content and file budgets', async () => {
@@ -111,7 +111,8 @@ test('rate limits and selector failures degrade to an explicit coverage warning'
   const large = fixture(Array.from({ length: 41 }, (_, i) => [i + '.js', 'source']));
   const failed = await collectGitHubSource('https://github.com/team/repo', { fetchImpl: large.fetchImpl,
     selectFiles: async () => { throw new Error('secret provider error'); } });
-  assert.equal(failed.status, 'unavailable');
+  assert.equal(failed.status, 'read');
+  assert.equal(failed.files.length, 4);
   assert.ok(!failed.warning.includes('secret provider error'));
 });
 

@@ -21,9 +21,12 @@ async function usageDb() {
       id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, uid INT UNSIGNED NOT NULL,
       recorded_at INT UNSIGNED NOT NULL, feature VARCHAR(20) NOT NULL, succeeded BOOLEAN NOT NULL,
       input_tokens INT UNSIGNED, output_tokens INT UNSIGNED, total_tokens INT UNSIGNED,
+      analysis_type VARCHAR(20) NULL, prompt_version VARCHAR(160) NULL, analysis_depth VARCHAR(20) NULL,
+      reasoning_effort VARCHAR(20) NULL, max_output_tokens INT UNSIGNED NULL,
       INDEX (uid, recorded_at), INDEX (recorded_at),
       FOREIGN KEY (uid) REFERENCES projectlog_users(uid) ON DELETE CASCADE
     ) ENGINE=InnoDB`);
+    if ((await require('./analysis-schema').missingAnalysisColumns(db)).length) throw Object.assign(new Error('Run scripts/migrate-analysis-types.js --apply --offline'), { status: 503 });
     const [columns] = await db.query(`SELECT COLUMN_NAME FROM information_schema.COLUMNS
       WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='projectlog_ai_usage'`);
     const names = new Set(columns.map(row => row.COLUMN_NAME));
@@ -116,9 +119,14 @@ async function trackAiResponse(uid, generation, feature, request, context = {}) 
         const succeeded = Boolean(response?.output_text?.trim()) && (!response.status || response.status === 'completed');
         const [insert] = await db.execute(`INSERT INTO projectlog_ai_usage
           (uid, recorded_at, feature, succeeded, input_tokens, output_tokens, total_tokens, project_id, node_id, model)
-          SELECT u.uid, ?, ?, ?, ?, ?, ?, ?, ?, ? ${currentMember}`, [startedAt, feature, succeeded,
+          SELECT u.uid, ?, ?, ?, ?, ?, ?, ?, ?, ? ${currentMember}
+          AND (? IS NULL OR EXISTS (SELECT 1 FROM projects p WHERE p.id=? AND p.user_id=u.uid))
+          AND (? IS NULL OR EXISTS (SELECT 1 FROM nodes n JOIN projects p ON p.id=n.project_id
+            WHERE n.id=? AND p.user_id=u.uid AND (? IS NULL OR n.project_id=?)))`, [startedAt, feature, succeeded,
           tokenCount(usage?.input_tokens), tokenCount(usage?.output_tokens), tokenCount(usage?.total_tokens),
-          context.projectId || null, context.nodeId || null, context.model || '', uid, generation]);
+          context.projectId || null, context.nodeId || null, context.model || '', uid, generation,
+          context.projectId || null, context.projectId || null, context.nodeId || null, context.nodeId || null,
+          context.projectId || null, context.projectId || null]);
         if (response && insert.insertId) response.projectLogUsageId = insert.insertId;
       } catch (error) {
         console.error('Unable to record AI usage:', error.code || error.name);
@@ -131,6 +139,8 @@ async function linkFeedbackUsage(uid, usageId, feedbackId) {
   if (!pool || !uid || !usageId) return;
   const db = await usageDb();
   await db.execute(`UPDATE projectlog_ai_usage a JOIN feedbacks f ON f.id=? AND f.node_id=a.node_id
+    JOIN nodes n ON n.id=f.node_id JOIN projects p ON p.id=n.project_id AND p.user_id=a.uid
+    AND (a.project_id IS NULL OR a.project_id=n.project_id)
     SET a.feedback_id=f.id WHERE a.id=? AND a.uid=?`, [feedbackId, usageId, uid]);
 }
 

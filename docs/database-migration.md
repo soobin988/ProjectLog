@@ -93,8 +93,6 @@ Windows PowerShell에서는 `$env:PROJECT_LOG_TEST_MYSQL_URL='...'` 후 `npm tes
 
 `node --env-file=.env scripts/export-schema.js`는 실제 DB의 information_schema와 SHOW CREATE TABLE에서 `sql/schema.sql`, `docs/schema-metadata.json`을 생성합니다. 스키마 SQL은 데이터가 없는 테이블 정의이며 부모부터 정렬됩니다. 실제 운영 데이터는 포함하지 않습니다.
 
-`scripts/generate-erd.cjs`는 이 메타데이터만 읽어 Graphviz로 배치하고 브라우저로 PNG를 출력합니다. 도구 패키지 `@viz-js/viz`, `playwright`가 있는 모듈 경로를 `PROJECT_LOG_TOOL_MODULES`, 사용할 Chrome 경로를 필요하면 `PROJECT_LOG_CHROME`으로 지정합니다. 앱 실행 의존성에는 이 발표용 도구를 추가하지 않았습니다.
+현재 기준은 전체 33개 테이블, 46개 FK이며 발표용 DOT는 핵심 15개 테이블과 주요 흐름을 포함합니다. 분석 설정은 `projectlog_ai_usage`의 기존 model과 nullable 메타데이터 5개 컬럼으로 표현합니다. 상세 적용 절차는 [자료 유형별 분석 안내](specialized-analysis.md)를 참고하세요.
 
-- `projectlog_erd.png` / `.svg`: 실제 전체 테이블과 FK
-- `projectlog_erd_presentation.png` / `.svg`: 핵심 13개 테이블과 주요 흐름. 읽기 쉽게 보조 FK 선을 생략했으며 컬럼의 FK 표시는 유지합니다.
-- 발표의 파란 흐름: Project → Node → AI Feedback → Feedback Action → success / failed / pending
+전체·발표용 관계 정의는 `docs/projectlog_erd.dot`, `docs/projectlog_erd_presentation.dot`에 보관합니다. 사용자 요청에 따라 PNG·SVG 파일은 폐기했으며 추가 이미지를 생성하지 않습니다. 기존 이미지 생성 스크립트는 수동 도구로만 남아 있으며 앱 시작·테스트·마이그레이션에서는 실행하지 않습니다.

@@ -43,7 +43,8 @@ async function useWorkspace(req, res, next) {
     const projectPath = /^\/projects\/([^/]+)(?:\/|$)/.exec(req.path);
     if (projectPath) options.projectId = projectPath[1];
     const strip = /^\/projects\/([^/]+)\/strip$/.exec(req.path);
-    if (strip) Object.assign(options, { projectId: strip[1], todos: false, alerts: false });
+    if (strip) Object.assign(options, { projectId: strip[1], todos: false, alerts: false, summary: true });
+    if (/^\/projects\/[^/]+\/statistics$/.test(req.path)) Object.assign(options, { nodes: false, todos: false, alerts: false });
   }
   if (req.method === 'POST' && /^\/todos(?:\/|$)/.test(req.path)) {
     options = { nodes: false, alerts: false, scope: 'todos' };
@@ -53,6 +54,10 @@ async function useWorkspace(req, res, next) {
   }
   const projectWrite = req.method === 'POST' && /^\/projects\/([^/]+)(?:\/|$)/.exec(req.path);
   if (projectWrite) options = { projectId: projectWrite[1], history: false, scope: 'project' };
+  const feedbackWrite = req.method === 'POST' && /^\/projects\/([^/]+)\/nodes\/([^/]+)\/feedback(?:\/([^/]+)\/(pin|highlights|adopt|action))?$/.exec(req.path);
+  if (feedbackWrite) options = { readOnly: true, projectId: feedbackWrite[1], nodeId: feedbackWrite[2],
+    feedbackKey: feedbackWrite[3], history: false, todos: false, alerts: false,
+    ...(feedbackWrite[4] ? { revisions: false, files: false, actions: feedbackWrite[4] === 'action' ? 'latest' : false } : { actions: false }) };
   if (/^\/portfolio(?:\/|$)/.test(req.path)) {
     const match = /^\/portfolio\/([0-9a-f-]{36})(?:\/|$)/i.exec(req.path);
     if (match) req.portfolio = await require('./services/portfolio-store').get(req.user.uid, match[1]);
@@ -64,7 +69,7 @@ async function useWorkspace(req, res, next) {
 
 async function refreshWorkspace() {
   const current = workspace.getStore();
-  if (current) Object.assign(current, await readWorkspace(current.uid));
+  if (current) Object.assign(current, await readWorkspace(current.uid, current.options));
 }
 
 async function saveData(nextProjects, nextNodes, nextTodos = todos, nextReadAlerts = readAlerts, transactionOptions) {
@@ -79,4 +84,16 @@ async function saveData(nextProjects, nextNodes, nextTodos = todos, nextReadAler
   throw new Error('A member workspace context is required');
 }
 
-module.exports = { projects, nodes, todos, readAlerts, saveData, dataFile, uploadDirectory, useWorkspace, refreshWorkspace };
+async function changeFeedback(options) {
+  const current = workspace.getStore();
+  if (!current) throw new Error('A member workspace context is required');
+  const result = await require('./services/feedback-store').updateFeedback(await ready(), current, { ...options, uid: current.uid });
+  current.version = result.version;
+  return result;
+}
+
+async function storeGeneratedFeedback(options) {
+  return require('./services/feedback-store').saveGeneratedFeedback(await ready(), options);
+}
+
+module.exports = { projects, nodes, todos, readAlerts, saveData, dataFile, uploadDirectory, useWorkspace, refreshWorkspace, changeFeedback, storeGeneratedFeedback };

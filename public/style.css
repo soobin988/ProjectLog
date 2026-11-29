@@ -81,6 +81,8 @@ h3, h4 { font-size: 15px; }
 .settings-dialog section, .settings-theme { margin-top: 16px; }
 .settings-dialog section > .muted { margin-top: 6px; }
 .settings-account { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 18px; margin: 6px 0 0; }
+.settings-profile { display: grid; justify-items: center; gap: 8px; margin: 12px 0; text-align: center; }
+.settings-profile .sidebar-avatar { width: 72px; height: 72px; }
 .settings-account dt { color: var(--muted); }
 .settings-account dd { margin: 0; overflow-wrap: anywhere; }
 .settings-uid { font-variant-numeric: tabular-nums; }
@@ -843,11 +845,16 @@ progress::-moz-progress-bar { background: var(--project-color); border-radius: 2
 .portfolio-year-wheel[data-year-ready] input:focus-visible { outline-offset: -2px; }
 .portfolio-year-hint { margin-top: 7px; font-size: 12px; }
 .portfolio-edit-files { position: relative; display: grid; gap: 15px; padding: 10px 8px 2px 0; }
+.portfolio-selected-files .portfolio-file-edit, .portfolio-selected-files .portfolio-file-preview { cursor: default; }
 .portfolio-file-edit { position: relative; display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink) 4%, var(--panel)); cursor: grab; }
 [data-sort-item][data-sort-dragging] { opacity: .25; }
 .sortable-drag-preview { position: fixed; z-index: 10; top: 0; left: 0; margin: 0; pointer-events: none; box-shadow: 0 10px 30px #0003; cursor: grabbing; }
 [data-sorting] { cursor: grabbing; user-select: none; }
 .portfolio-file-details { display: grid; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+.portfolio-file-name-row { display: flex; align-items: start; gap: 6px; min-width: 0; }
+.portfolio-file-name-row strong { min-width: 0; }
+.portfolio-file-rename { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 4px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+.portfolio-file-rename:hover { background: var(--bg); color: var(--link); }
 .portfolio-file-preview { display: grid; place-items: center; width: 86px; height: 86px; overflow: hidden; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: var(--bg); color: var(--ink); cursor: pointer; touch-action: none; }
 .portfolio-file-preview[aria-pressed="true"] { border-color: var(--blue); }
 .portfolio-file-preview img { width: 100%; height: 100%; min-height: 0; object-fit: contain; pointer-events: none; }

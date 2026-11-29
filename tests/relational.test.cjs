@@ -30,6 +30,15 @@ test('relational migration and application flows', { skip: !url }, async t => {
   const originalLoad = workspaceStore.loadWorkspace;
   workspaceStore.loadWorkspace = (...args) => { workspaceLoads.push(args[2]); return originalLoad(...args); };
   const originalSave = workspaceStore.saveWorkspace;
+  const feedbackStore = require('../services/feedback-store');
+  const originalFeedbackSave = feedbackStore.saveGeneratedFeedback;
+  feedbackStore.saveGeneratedFeedback = (...args) => {
+    if (saveFailure) {
+      failedSaves++;
+      throw Object.assign(new Error('test storage unavailable'), { code: 'TEST_DB_UNAVAILABLE' });
+    }
+    return originalFeedbackSave(...args);
+  };
   workspaceStore.saveWorkspace = (...args) => {
     if (saveFailure) {
       failedSaves++;
@@ -44,7 +53,7 @@ test('relational migration and application flows', { skip: !url }, async t => {
     }
     return originalSave(...args);
   };
-  require.cache[require.resolve('../services/openai')] = { exports: { responses: {
+  require.cache[require.resolve('../services/openai')] = { exports: { files: { create: async () => ({ id: 'file-' + randomUUID() }), delete: async () => {} }, responses: {
     create: async () => {
       if (requestGate) await requestGate;
       if (apiFailure) throw Object.assign(new Error('test API unavailable'), { status: 429, code: 'insufficient_quota' });

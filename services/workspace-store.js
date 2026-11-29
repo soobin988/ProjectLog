@@ -58,21 +58,28 @@ async function readWorkspaceRows(db, uid, options) {
   if (!workspace || workspace.storage_version !== 1) {
     throw Object.assign(new Error('Run scripts/migrate-records.js before loading this workspace'), { status: 503 });
   }
-  const [projectRows] = await db.execute('SELECT * FROM projects WHERE user_id = ? ORDER BY sort_order', [uid]);
-  const projectCondition = options.projectId ? ' AND p.id = ?' : '';
-  const nodeParams = options.projectId ? [uid, options.projectId] : [uid];
-  const [nodeRows] = options.nodes === false ? [[]] : await db.execute(`SELECT n.* FROM nodes n JOIN projects p ON p.id = n.project_id
+  const [projectRows] = await db.execute(`SELECT id,title,description,technologies,progress,color,category,icon,started_at,completed_at,deadline
+    FROM projects WHERE user_id = ? ORDER BY sort_order`, [uid]);
+  const projectCondition = (options.projectId ? ' AND p.id = ?' : '') + (options.nodeId ? ' AND n.id = ?' : '');
+  const nodeParams = [uid, ...(options.projectId ? [options.projectId] : []), ...(options.nodeId ? [options.nodeId] : [])];
+  const nodeColumns = options.summary ? 'n.id,n.project_id,n.title,n.status,n.error_status,n.work_date,n.title_ai' : 'n.*';
+  const [nodeRows] = options.nodes === false ? [[]] : await db.execute(`SELECT ${nodeColumns} FROM nodes n JOIN projects p ON p.id = n.project_id
     WHERE p.user_id = ? ${projectCondition} ORDER BY n.sort_order`, nodeParams);
-  const [revisionRows] = !nodeRows.length ? [[]] : await db.execute(`SELECT r.* FROM node_revisions r JOIN nodes n ON n.id = r.node_id
+  const [revisionRows] = !nodeRows.length || options.summary || options.revisions === false ? [[]] : await db.execute(`SELECT r.* FROM node_revisions r JOIN nodes n ON n.id = r.node_id
     JOIN projects p ON p.id = n.project_id WHERE p.user_id = ? ${projectCondition}
     ${options.history === false ? 'AND NOT EXISTS (SELECT 1 FROM node_revisions newer WHERE newer.node_id=r.node_id AND newer.version>r.version)' : ''}
     ORDER BY r.version`, nodeParams);
-  const [fileRows] = !nodeRows.length ? [[]] : await db.execute(`SELECT f.* FROM node_files f JOIN nodes n ON n.id = f.node_id
+  const [fileRows] = !nodeRows.length || options.summary || options.files === false ? [[]] : await db.execute(`SELECT f.id,f.node_id,f.revision_id,f.stored_name,f.original_name,f.file_type,f.file_size FROM node_files f JOIN nodes n ON n.id = f.node_id
     JOIN projects p ON p.id = n.project_id WHERE p.user_id = ? ${projectCondition} ORDER BY f.sort_order`, nodeParams);
-  const [feedbackRows] = !nodeRows.length ? [[]] : await db.execute(`SELECT f.* FROM feedbacks f JOIN nodes n ON n.id = f.node_id
-    JOIN projects p ON p.id = n.project_id WHERE p.user_id = ? ${projectCondition} ORDER BY f.sort_order`, nodeParams);
-  const [actions] = !nodeRows.length ? [[]] : await db.execute(`SELECT a.* FROM feedback_actions a JOIN nodes n ON n.id = a.node_id
-    JOIN projects p ON p.id = n.project_id WHERE p.user_id = ? ${projectCondition} ORDER BY a.created_at, a.id`, nodeParams);
+  const feedbackCondition = options.feedbackKey ? ' AND f.public_id=?' : '';
+  const feedbackParams = [...nodeParams, ...(options.feedbackKey ? [options.feedbackKey] : [])];
+  const [feedbackRows] = !nodeRows.length || options.summary ? [[]] : await db.execute(`SELECT f.* FROM feedbacks f JOIN nodes n ON n.id = f.node_id
+    JOIN projects p ON p.id = n.project_id WHERE p.user_id = ? ${projectCondition} ${feedbackCondition} ORDER BY f.sort_order`, feedbackParams);
+  const [actions] = !nodeRows.length || options.summary || options.actions === false ? [[]] : await db.execute(`SELECT a.* FROM feedback_actions a JOIN nodes n ON n.id = a.node_id
+    JOIN projects p ON p.id = n.project_id JOIN feedbacks f ON f.id=a.feedback_id
+    WHERE p.user_id = ? ${projectCondition} ${feedbackCondition}
+    ${options.actions === 'latest' ? 'AND NOT EXISTS (SELECT 1 FROM feedback_actions newer WHERE newer.feedback_id=a.feedback_id AND (newer.created_at>a.created_at OR (newer.created_at=a.created_at AND newer.id>a.id)))' : ''}
+    ORDER BY a.created_at, a.id`, feedbackParams);
   const [todoRows] = options.todos === false ? [[]] : await db.execute(`SELECT t.*, f.public_id, f.node_id, n.project_id AS source_project_id
     FROM todos t LEFT JOIN feedbacks f ON f.id = t.feedback_id LEFT JOIN nodes n ON n.id = f.node_id
     WHERE t.user_id = ? ORDER BY t.sort_order`, [uid]);
@@ -117,7 +124,7 @@ async function readWorkspaceRows(db, uid, options) {
           files: (files[row.id] || []).filter(file => !file.revision_id || revisionById.get(file.revision_id)?.version <= item.version)
             .map(file => ({ id: file.stored_name, name: file.original_name, type: file.file_type })) })),
         feedback, pinnedFeedbackId: (feedbacks[row.id] || []).find(item => item.pinned)?.public_id || null,
-        ...(previous ? { previousFeedback: { projectId: nodeById.get(previous.node_id).project_id,
+        ...(previous && nodeById.has(previous.node_id) ? { previousFeedback: { projectId: nodeById.get(previous.node_id).project_id,
           nodeId: previous.node_id, feedbackId: previous.public_id } } : {}) };
     }),
     todos: todoRows.map(row => ({ id: row.id, projectId: row.project_id || '', title: row.title, description: row.description,
@@ -125,7 +132,7 @@ async function readWorkspaceRows(db, uid, options) {
       ...(row.feedback_id ? { feedbackSource: { projectId: row.source_project_id, nodeId: row.node_id, feedbackId: row.public_id } } : {}) })),
     readAlerts: alertRows.map(row => row.alert_key)
   };
-  return { uid, version: workspace.version, records, readOnly: Boolean(options.readOnly), scope: options.scope, projectId: options.projectId };
+  return { uid, version: workspace.version, records, options: { ...options }, readOnly: Boolean(options.readOnly), scope: options.scope, projectId: options.projectId };
 }
 
 async function loadWorkspace(pool, uid, options = {}) {

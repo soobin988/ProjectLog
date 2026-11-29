@@ -15,6 +15,7 @@
   <div>
     <h1><%= active.label %></h1>
     <p><%= project.name %> · <%= shortDate(node.date) %></p>
+    <% if (analysisDetails) { %><p class="muted"><%= typeLabels[analysisDetails.analysis_type] || analysisDetails.analysis_type %> · <%= depthLabels[analysisDetails.analysis_depth] || analysisDetails.analysis_depth %> · <%= analysisDetails.model %> · 프롬프트 <%= analysisDetails.prompt_version %></p><% } %>
   </div>
   <form method="post" action="<%= feedbackSourceUrl({ projectId: project.id, nodeId: node.id, feedbackId: active.key }) %>/delete" data-feedback-delete>
     <button class="button" type="submit">피드백 삭제</button>

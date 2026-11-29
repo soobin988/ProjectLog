@@ -1,5 +1,11 @@
 // Account table names and UIDs stay stable so existing logins remain valid.
 async function createWorkspaceTables(db) {
+  const [existingFeedback] = await db.query("SHOW TABLES LIKE 'feedbacks'");
+  if (existingFeedback.length) {
+    const [analysisTable] = await db.query("SHOW TABLES LIKE 'repository_analyses'");
+    if (!analysisTable.length) throw Object.assign(new Error('Run scripts/migrate-performance-upgrade.js --apply --offline before starting this upgraded app'), { status: 503 });
+    if ((await require('./analysis-schema').missingAnalysisColumns(db)).length) throw Object.assign(new Error('Run scripts/migrate-analysis-types.js --apply --offline before starting this upgraded app'), { status: 503 });
+  }
   const statements = [
     `CREATE TABLE IF NOT EXISTS projects (
       id VARCHAR(80) PRIMARY KEY, user_id INT UNSIGNED NOT NULL,
@@ -110,6 +116,7 @@ async function createWorkspaceTables(db) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
   ];
   for (const sql of statements) await db.query(sql);
+  await require('./repository-analysis').createRepositoryAnalysisTable(db);
   await db.query('INSERT IGNORE INTO projectlog_ai_slots (id) VALUES (1),(2),(3),(4),(5),(6),(7),(8)');
   const [activityColumns] = await db.query(`SELECT COLUMN_NAME FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='activity_logs'`);

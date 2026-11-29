@@ -1,6 +1,6 @@
 # GitHub source feedback
 
-The existing GitHub artifact field supplies source code to feedback generation through a ZIP upload. No UI or database migration is required. Repository contents are untrusted analysis material; the app never installs dependencies or executes downloaded repository code.
+The existing GitHub artifact field supplies actual, redacted source code as Responses API `input_text`. Repository contents are untrusted analysis material; the app never installs dependencies or executes downloaded code. The performance upgrade records provenance in `repository_analyses`; existing databases also require the migrations in [performance-upgrade.md](performance-upgrade.md) and [specialized-analysis.md](specialized-analysis.md).
 
 ## Request sequence
 
@@ -12,30 +12,25 @@ sequenceDiagram
     participant O as OpenAI API
     U->>S: Request feedback with GitHub artifact link
     S->>G: Check public visibility, resolve commit, list files
-    opt Source exceeds input budget
-        S->>O: Select paths from manifest
+    opt Rules and import tracing cannot identify enough relevant source
+        S->>O: Select additional paths from remaining manifest
     end
     S->>G: Read eligible blobs at fixed commit
     opt Missing dependencies in selected source
         S->>O: Select additional paths (one round)
         S->>G: Read additional blobs
     end
-    S->>S: Save redacted source in private request directory
-    S->>S: Create ZIP with source/ and projectlog-manifest.json
-    S->>O: Files API upload (purpose=user_data)
-    S->>O: Responses API with Code Interpreter container file_ids
-    O-->>S: Feedback after reading ZIP
-    S->>O: Delete uploaded files
-    S->>S: Remove temporary source directory and ZIP
+    S->>S: Redact source and apply shared text budget
+    S->>S: Resolve type/depth and compose versioned code-managed prompt
+    S->>O: One final Responses API call with source input_text
+    O-->>S: Feedback and model-reported analyzed paths
     S->>S: Retain answer for recovery, then save feedback
     S-->>U: Feedback with source delivery coverage
 ```
 
-Source files are saved temporarily, not permanently retained as a second attachment library. Each request gets an OS temporary directory (`projectlog-github-*`), private directory/file permissions where supported, preserved paths beneath `source/`, and a ZIP named after the commit. Paths and limits are revalidated at the archive boundary. `projectlog-manifest.json` records the commit, file list, collection scope and omissions. The archive uses the pinned `fflate` dependency; run `npm ci` when deploying this update.
+Source paths and contents are sent as separate user `input_text` items, while project context contains only collection metadata and warnings. They share the 60,000-character source budget with inline code, local text and extracted ZIP source. GitHub sources are no longer packed/uploaded to Code Interpreter, and no tools or runtime execution are enabled for feedback generation. The previous archive helper remains available for its existing unit coverage but is not called by this route.
 
-The final model receives file metadata and the uploaded archive name in the prompt, not duplicate inline code. The ZIP is uploaded with the existing attachment ZIPs using `purpose=user_data`, then supplied in a Code Interpreter container's `file_ids`. A required tool call and instructions ask the model to open the manifest and relevant source files without executing repository scripts. The model must distinguish files actually read from files merely delivered. Code Interpreter tool usage is additional to ordinary model token usage.
-
-Uploaded files have a one-hour expiration and are deleted after success or failure; deletion errors do not prevent local cleanup. Temporary source, manifest and ZIP are removed in a `finally` block. Incomplete archive creation also removes its request directory. A forced process termination can bypass `finally`; do not put the OS temporary directory in a public/static or uploaded-files directory. ZIP preparation/upload failures stop generation with a retryable error rather than silently reviewing missing code. GitHub collection failures retain the existing warning/fallback behavior.
+Image and supported PDF/Office attachments use sequential bounded Files API uploads and `input_image` / `input_file`. Uploaded files expire after one hour and deletion is attempted after success or failure. Unsupported attachments stop before any model call. GitHub collection failures retain the existing disclosed fallback behavior; missing source is never represented as inspected source.
 
 ## Configuration
 
@@ -48,14 +43,16 @@ Public github.com HTTPS repository, tree, blob, commit, and PR links are support
 - Resolve a commit SHA before reading its recursive tree. All selected blobs come from that tree, so moving branches cannot mix revisions.
 - Exclude dependencies, generated output, uploads/backups, lock files, symlinks/submodules, binary/invalid UTF-8, LFS pointers and common secret filenames. Allow `.env.example`, `.env.sample`, and `.env.template`. Redact common embedded tokens, private keys, password/key assignments and URL passwords before AI input or caching. This is best-effort filtering, not a guarantee that arbitrary source is free of secrets.
 - Eligible text blobs must be at most 30,000 bytes each. If the complete eligible tree has at most 40 files and 60,000 bytes total, read them all without a selection-model call.
-- Otherwise supply up to 2,000 eligible paths / 60,000 manifest characters to the model. It selects relevant implementation, views, configuration examples and tests. One additional selection round can read missing dependencies based on the first files. Server validation rejects paths outside the manifest. Limit the combined rounds to 15 attempted files and 60,000 content characters. A selection call has a 60-second timeout, no automatic retries, and is metered through the existing feedback usage accounting.
+- Otherwise first select actual README/package/entry/database/schema files, paths explicitly named in the question, related filenames, and resolvable local JS/TS imports. A specific question with resolved dependencies can skip model selection. Ambiguous cases use the remaining eligible manifest (up to 2,000 paths / 60,000 characters) and newly read content; already supplied manifests/content are not repeated. Selection failure retains rule-selected source with a warning. Server validation rejects paths outside the manifest. Keep the two-round ceiling, 15 attempted files and 60,000 content characters; exhausted/repeated manifests stop further calls. Selection has a 60-second timeout, no automatic retries, and the existing usage accounting.
 - Limit each GitHub request to 10 seconds, the accumulated network time to 45 seconds, and each collection to 55 API calls. Bound response bodies (4 MiB for trees, 80,000 bytes for blobs, 1 MiB otherwise). Recursive tree/manifest truncation is disclosed; large repositories may require a narrower tree URL or a ZIP attachment.
-- Cache redacted immutable blob content in process memory for 15 minutes, with a maximum of 256 entries / 8 MiB. Re-check public visibility and resolve the branch on each feedback request. Cache entries are not shared across processes; cached reads still count toward the content budget.
+- Cache redacted immutable blob strings by repository + blob SHA for 15 minutes, and serialized trees by repository + tree SHA for one minute. Both share 256 entries / 8 MiB of accounted string memory by default, with expiration, eviction and coalesced in-flight downloads. `PROJECT_LOG_GITHUB_CACHE_BYTES` optionally sets 1–32 MiB. Re-check public visibility and resolve the branch on each request. Cache entries are not shared across processes; cached reads still count toward the content budget.
 
-The prompt receives commit, paths, archive metadata, counts and collection warnings. Collected code is supplied in the ZIP. A deterministic delivery-coverage footer is saved as part of the feedback text so it survives the existing relational storage without new columns. It identifies the commit and delivered files, distinguishes all eligible files from selected files, discloses omissions, and states that runtime behavior was not tested. Delivery coverage does not certify that the model inspected every file. Existing feedback is unchanged.
+The model receives commit, paths, counts, collection warnings and actual source text. A deterministic delivery-coverage footer is saved as part of feedback text. It identifies the commit and delivered files, distinguishes all eligible files from selected files, discloses omissions, and states that runtime behavior was not tested. Delivery coverage does not certify that the model inspected every file. Existing feedback is unchanged.
 
-Saved-response recovery reuses the existing item and coverage text without fetching GitHub, creating/uploading a ZIP, or calling the model again. Selection-call usage IDs travel with that recovery payload and are linked to the saved feedback along with the final response's usage ID.
+Saved-response recovery reuses the existing item, coverage and analysis settings without fetching GitHub, uploading files, or calling the model again. Selection-call usage IDs travel with that recovery payload and are linked to the saved feedback along with the final response's usage ID.
+
+GitHub reviews request a structured answer plus `analyzed_files`. Only model-reported paths present in delivered source are retained in provenance; unknown paths and missing inspection reports never become successful metadata. The actual fetched commit is required. Feedback, optional provenance and final analysis settings share one transaction. Repository-wide analysis defaults to high/16,000, with the existing `PROJECT_LOG_GITHUB_DEEP_OUTPUT_TOKENS` override retained; scoped reviews use medium/8,000. User type/depth selections take priority, and reasoning is omitted for unrecognized/non-reasoning models.
 
 ## Validation
 
-`node --test tests/*.test.cjs` exercises collection with mocked GitHub responses, actual filesystem/ZIP creation and unpacking, and generation/recovery with mocked OpenAI file and response endpoints. It covers existing user ZIPs, partial upload failure, model failure, failed remote deletion, local cleanup, and filesystem failure. It does not spend API credits. The existing relational integration suite additionally needs `PROJECT_LOG_TEST_MYSQL_URL` pointing to a disposable `projectlog_test_*` database. Actual GitHub rate limits and live model file-selection/ZIP-reading quality require an environment smoke test.
+`node --test tests/*.test.cjs` exercises mocked GitHub collection, real safe ZIP inspection/extraction, and generation/recovery with mocked OpenAI file and response endpoints. It covers actual source input, types/depths/styles, upload failure and cleanup, no-retry incomplete responses, metadata persistence and duplicate prevention without API credits. All three isolated MySQL test variables and the complete results are documented in [specialized-analysis.md](specialized-analysis.md). Live provider acceptance and review quality remain an environment smoke test.

@@ -11,6 +11,16 @@
     <section aria-labelledby="settings-account-title">
     <h3 id="settings-account-title">계정 정보</h3>
     <% if (typeof account !== 'undefined') { %>
+      <form class="settings-profile" method="post" action="/account/avatar" enctype="multipart/form-data" data-avatar-form>
+        <button class="sidebar-avatar" type="button" aria-label="프로필 사진 수정" title="프로필 사진 수정" data-avatar-button>
+          <img src="<%= account.hasAvatar ? '/account/avatar' : '/default-avatar.svg' %>" alt="" width="72" height="72" data-avatar-image>
+          <span class="sidebar-avatar-edit" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z"/></svg>
+          </span>
+        </button>
+        <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" hidden>
+        <p class="muted" role="status" data-avatar-status>사진을 누르면 프로필 사진을 바꿀 수 있어요.</p>
+      </form>
       <dl class="settings-account">
         <dt>계정 이름</dt><dd><%= account.name %></dd>
         <dt>회원 UID</dt><dd class="settings-uid"><%= account.uid %></dd>

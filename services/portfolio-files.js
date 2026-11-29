@@ -22,7 +22,8 @@ const uploader = multer({
       .then(() => callback(null, uploadRoot), callback),
     filename: (req, file, callback) => callback(null, randomUUID())
   }),
-  limits: { files: maxImages + maxFiles, fileSize: fileLimit, fields: 65, fieldSize: 12_000, parts: 80 },
+  // Allow one optional name field for each of the existing 15 file slots.
+  limits: { files: maxImages + maxFiles, fileSize: fileLimit, fields: 80, fieldSize: 12_000, parts: 95 },
   fileFilter: (req, file, callback) => {
     const mime = mimeFor(file);
     const allowed = file.fieldname === 'images' ? imageTypes.has(mime) && mime !== 'image/gif' : ['application/zip', 'application/pdf'].includes(mime);

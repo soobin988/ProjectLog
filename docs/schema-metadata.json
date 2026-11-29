@@ -1,6 +1,6 @@
 {
   "database": "Project Log",
-  "generatedAt": "2026-11-18T11:18:37.059Z",
+  "generatedAt": "2026-11-29T12:33:53.012Z",
   "tables": [
     {
       "name": "activity_logs",
@@ -39,11 +39,19 @@
         },
         {
           "tableName": "activity_logs",
+          "name": "todo_id",
+          "type": "varchar(80)",
+          "nullable": "YES",
+          "columnKey": "MUL",
+          "position": 5
+        },
+        {
+          "tableName": "activity_logs",
           "name": "activity_type",
           "type": "varchar(40)",
           "nullable": "NO",
           "columnKey": "",
-          "position": 5
+          "position": 6
         },
         {
           "tableName": "activity_logs",
@@ -51,7 +59,7 @@
           "type": "text",
           "nullable": "NO",
           "columnKey": "",
-          "position": 6
+          "position": 7
         },
         {
           "tableName": "activity_logs",
@@ -59,21 +67,13 @@
           "type": "tinyint unsigned",
           "nullable": "YES",
           "columnKey": "",
-          "position": 7
+          "position": 8
         },
         {
           "tableName": "activity_logs",
           "name": "created_at",
           "type": "datetime(3)",
           "nullable": "NO",
-          "columnKey": "MUL",
-          "position": 8
-        },
-        {
-          "tableName": "activity_logs",
-          "name": "todo_id",
-          "type": "varchar(80)",
-          "nullable": "YES",
           "columnKey": "MUL",
           "position": 9
         }
@@ -246,11 +246,19 @@
         },
         {
           "tableName": "feedbacks",
+          "name": "revision_id",
+          "type": "char(36)",
+          "nullable": "YES",
+          "columnKey": "MUL",
+          "position": 4
+        },
+        {
+          "tableName": "feedbacks",
           "name": "is_legacy",
           "type": "tinyint(1)",
           "nullable": "NO",
           "columnKey": "",
-          "position": 4
+          "position": 5
         },
         {
           "tableName": "feedbacks",
@@ -258,7 +266,7 @@
           "type": "varchar(40)",
           "nullable": "NO",
           "columnKey": "",
-          "position": 5
+          "position": 6
         },
         {
           "tableName": "feedbacks",
@@ -266,7 +274,7 @@
           "type": "varchar(80)",
           "nullable": "NO",
           "columnKey": "",
-          "position": 6
+          "position": 7
         },
         {
           "tableName": "feedbacks",
@@ -274,7 +282,7 @@
           "type": "text",
           "nullable": "NO",
           "columnKey": "",
-          "position": 7
+          "position": 8
         },
         {
           "tableName": "feedbacks",
@@ -282,7 +290,7 @@
           "type": "mediumtext",
           "nullable": "NO",
           "columnKey": "",
-          "position": 8
+          "position": 9
         },
         {
           "tableName": "feedbacks",
@@ -290,7 +298,7 @@
           "type": "tinyint(1)",
           "nullable": "NO",
           "columnKey": "MUL",
-          "position": 9
+          "position": 10
         },
         {
           "tableName": "feedbacks",
@@ -298,7 +306,7 @@
           "type": "datetime(3)",
           "nullable": "YES",
           "columnKey": "",
-          "position": 10
+          "position": 11
         },
         {
           "tableName": "feedbacks",
@@ -306,7 +314,7 @@
           "type": "tinyint(1)",
           "nullable": "NO",
           "columnKey": "",
-          "position": 11
+          "position": 12
         },
         {
           "tableName": "feedbacks",
@@ -314,7 +322,7 @@
           "type": "char(36)",
           "nullable": "YES",
           "columnKey": "MUL",
-          "position": 12
+          "position": 13
         },
         {
           "tableName": "feedbacks",
@@ -322,7 +330,7 @@
           "type": "varchar(80)",
           "nullable": "YES",
           "columnKey": "MUL",
-          "position": 13
+          "position": 14
         },
         {
           "tableName": "feedbacks",
@@ -330,7 +338,7 @@
           "type": "json",
           "nullable": "NO",
           "columnKey": "",
-          "position": 14
+          "position": 15
         },
         {
           "tableName": "feedbacks",
@@ -338,7 +346,7 @@
           "type": "json",
           "nullable": "NO",
           "columnKey": "",
-          "position": 15
+          "position": 16
         },
         {
           "tableName": "feedbacks",
@@ -346,7 +354,7 @@
           "type": "int unsigned",
           "nullable": "NO",
           "columnKey": "",
-          "position": 16
+          "position": 17
         },
         {
           "tableName": "feedbacks",
@@ -354,7 +362,7 @@
           "type": "datetime(3)",
           "nullable": "NO",
           "columnKey": "",
-          "position": 17
+          "position": 18
         }
       ]
     },
@@ -735,43 +743,6 @@
           "nullable": "NO",
           "columnKey": "",
           "position": 5
-        }
-      ]
-    },
-    {
-      "name": "portfolio_categories",
-      "columns": [
-        {
-          "tableName": "portfolio_categories",
-          "name": "id",
-          "type": "char(20)",
-          "nullable": "NO",
-          "columnKey": "PRI",
-          "position": 1
-        },
-        {
-          "tableName": "portfolio_categories",
-          "name": "user_id",
-          "type": "int unsigned",
-          "nullable": "NO",
-          "columnKey": "MUL",
-          "position": 2
-        },
-        {
-          "tableName": "portfolio_categories",
-          "name": "name",
-          "type": "varchar(40)",
-          "nullable": "NO",
-          "columnKey": "",
-          "position": 3
-        },
-        {
-          "tableName": "portfolio_categories",
-          "name": "name_key",
-          "type": "varbinary(255)",
-          "nullable": "NO",
-          "columnKey": "",
-          "position": 4
         }
       ]
     },
@@ -1189,6 +1160,35 @@
       ]
     },
     {
+      "name": "projectlog_ai_slots",
+      "columns": [
+        {
+          "tableName": "projectlog_ai_slots",
+          "name": "id",
+          "type": "tinyint unsigned",
+          "nullable": "NO",
+          "columnKey": "PRI",
+          "position": 1
+        },
+        {
+          "tableName": "projectlog_ai_slots",
+          "name": "lease_token",
+          "type": "char(36)",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 2
+        },
+        {
+          "tableName": "projectlog_ai_slots",
+          "name": "expires_at",
+          "type": "datetime(3)",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 3
+        }
+      ]
+    },
+    {
       "name": "projectlog_ai_usage",
       "columns": [
         {
@@ -1257,11 +1257,51 @@
         },
         {
           "tableName": "projectlog_ai_usage",
+          "name": "analysis_type",
+          "type": "varchar(20)",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 9
+        },
+        {
+          "tableName": "projectlog_ai_usage",
+          "name": "prompt_version",
+          "type": "varchar(160)",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 10
+        },
+        {
+          "tableName": "projectlog_ai_usage",
+          "name": "analysis_depth",
+          "type": "varchar(20)",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 11
+        },
+        {
+          "tableName": "projectlog_ai_usage",
+          "name": "reasoning_effort",
+          "type": "varchar(20)",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 12
+        },
+        {
+          "tableName": "projectlog_ai_usage",
+          "name": "max_output_tokens",
+          "type": "int unsigned",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 13
+        },
+        {
+          "tableName": "projectlog_ai_usage",
           "name": "project_id",
           "type": "varchar(80)",
           "nullable": "YES",
           "columnKey": "MUL",
-          "position": 9
+          "position": 14
         },
         {
           "tableName": "projectlog_ai_usage",
@@ -1269,7 +1309,7 @@
           "type": "varchar(80)",
           "nullable": "YES",
           "columnKey": "MUL",
-          "position": 10
+          "position": 15
         },
         {
           "tableName": "projectlog_ai_usage",
@@ -1277,7 +1317,7 @@
           "type": "char(36)",
           "nullable": "YES",
           "columnKey": "MUL",
-          "position": 11
+          "position": 16
         },
         {
           "tableName": "projectlog_ai_usage",
@@ -1285,7 +1325,7 @@
           "type": "varchar(100)",
           "nullable": "NO",
           "columnKey": "",
-          "position": 12
+          "position": 17
         },
         {
           "tableName": "projectlog_ai_usage",
@@ -1293,7 +1333,7 @@
           "type": "decimal(14,8)",
           "nullable": "YES",
           "columnKey": "",
-          "position": 13
+          "position": 18
         }
       ]
     },
@@ -1315,6 +1355,75 @@
           "nullable": "NO",
           "columnKey": "",
           "position": 2
+        }
+      ]
+    },
+    {
+      "name": "projectlog_feedback_requests",
+      "columns": [
+        {
+          "tableName": "projectlog_feedback_requests",
+          "name": "user_id",
+          "type": "int unsigned",
+          "nullable": "NO",
+          "columnKey": "PRI",
+          "position": 1
+        },
+        {
+          "tableName": "projectlog_feedback_requests",
+          "name": "request_id",
+          "type": "char(36)",
+          "nullable": "NO",
+          "columnKey": "PRI",
+          "position": 2
+        },
+        {
+          "tableName": "projectlog_feedback_requests",
+          "name": "generation",
+          "type": "int unsigned",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 3
+        },
+        {
+          "tableName": "projectlog_feedback_requests",
+          "name": "node_id",
+          "type": "varchar(80)",
+          "nullable": "NO",
+          "columnKey": "MUL",
+          "position": 4
+        },
+        {
+          "tableName": "projectlog_feedback_requests",
+          "name": "fingerprint",
+          "type": "char(64)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 5
+        },
+        {
+          "tableName": "projectlog_feedback_requests",
+          "name": "status",
+          "type": "varchar(16)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 6
+        },
+        {
+          "tableName": "projectlog_feedback_requests",
+          "name": "payload",
+          "type": "json",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 7
+        },
+        {
+          "tableName": "projectlog_feedback_requests",
+          "name": "updated_at",
+          "type": "datetime(3)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 8
         }
       ]
     },
@@ -1342,7 +1451,7 @@
           "name": "submitted_at",
           "type": "timestamp",
           "nullable": "NO",
-          "columnKey": "",
+          "columnKey": "MUL",
           "position": 3
         }
       ]
@@ -1450,7 +1559,7 @@
           "name": "submitted_at",
           "type": "timestamp",
           "nullable": "NO",
-          "columnKey": "",
+          "columnKey": "MUL",
           "position": 4
         }
       ]
@@ -1526,6 +1635,14 @@
           "nullable": "NO",
           "columnKey": "",
           "position": 3
+        },
+        {
+          "tableName": "projectlog_user_avatars",
+          "name": "image_hash",
+          "type": "char(64)",
+          "nullable": "YES",
+          "columnKey": "",
+          "position": 4
         }
       ]
     },
@@ -1587,19 +1704,11 @@
         },
         {
           "tableName": "projectlog_workspaces",
-          "name": "legacy_records",
-          "type": "json",
-          "nullable": "YES",
-          "columnKey": "",
-          "position": 2
-        },
-        {
-          "tableName": "projectlog_workspaces",
           "name": "version",
           "type": "int unsigned",
           "nullable": "NO",
           "columnKey": "",
-          "position": 3
+          "position": 2
         },
         {
           "tableName": "projectlog_workspaces",
@@ -1607,7 +1716,7 @@
           "type": "tinyint unsigned",
           "nullable": "NO",
           "columnKey": "",
-          "position": 4
+          "position": 3
         }
       ]
     },
@@ -1741,6 +1850,115 @@
           "nullable": "NO",
           "columnKey": "",
           "position": 16
+        }
+      ]
+    },
+    {
+      "name": "repository_analyses",
+      "columns": [
+        {
+          "tableName": "repository_analyses",
+          "name": "feedback_id",
+          "type": "char(36)",
+          "nullable": "NO",
+          "columnKey": "PRI",
+          "position": 1
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "repository_url",
+          "type": "varchar(2048)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 2
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "repository_name",
+          "type": "varchar(255)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 3
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "commit_sha",
+          "type": "char(40)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 4
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "ref_name",
+          "type": "varchar(255)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 5
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "scope",
+          "type": "varchar(2048)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 6
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "analyzed_files",
+          "type": "json",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 7
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "excluded_count",
+          "type": "int unsigned",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 8
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "eligible_count",
+          "type": "int unsigned",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 9
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "coverage",
+          "type": "json",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 10
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "model",
+          "type": "varchar(100)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 11
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "reasoning_effort",
+          "type": "varchar(20)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 12
+        },
+        {
+          "tableName": "repository_analyses",
+          "name": "created_at",
+          "type": "datetime(3)",
+          "nullable": "NO",
+          "columnKey": "",
+          "position": 13
         }
       ]
     },
@@ -1897,19 +2115,27 @@
     },
     {
       "child": "feedback_actions",
-      "columnName": "feedback_id",
-      "parent": "feedbacks",
+      "columnName": "node_id",
+      "parent": "nodes",
       "parentColumn": "id",
       "deleteRule": "CASCADE",
       "constraintName": "feedback_actions_ibfk_1"
     },
     {
       "child": "feedback_actions",
-      "columnName": "node_id",
-      "parent": "nodes",
+      "columnName": "feedback_id",
+      "parent": "feedbacks",
       "parentColumn": "id",
       "deleteRule": "CASCADE",
-      "constraintName": "feedback_actions_ibfk_2"
+      "constraintName": "fk_action_feedback_node"
+    },
+    {
+      "child": "feedback_actions",
+      "columnName": "node_id",
+      "parent": "feedbacks",
+      "parentColumn": "node_id",
+      "deleteRule": "CASCADE",
+      "constraintName": "fk_action_feedback_node"
     },
     {
       "child": "feedbacks",
@@ -1934,6 +2160,14 @@
       "parentColumn": "id",
       "deleteRule": "SET NULL",
       "constraintName": "feedbacks_ibfk_3"
+    },
+    {
+      "child": "feedbacks",
+      "columnName": "revision_id",
+      "parent": "node_revisions",
+      "parentColumn": "id",
+      "deleteRule": "SET NULL",
+      "constraintName": "fk_feedback_revision"
     },
     {
       "child": "node_files",
@@ -1990,14 +2224,6 @@
       "parentColumn": "id",
       "deleteRule": "CASCADE",
       "constraintName": "portfolio_analyses_ibfk_2"
-    },
-    {
-      "child": "portfolio_categories",
-      "columnName": "user_id",
-      "parent": "projectlog_users",
-      "parentColumn": "uid",
-      "deleteRule": "CASCADE",
-      "constraintName": "portfolio_categories_ibfk_1"
     },
     {
       "child": "portfolio_contacts",
@@ -2112,6 +2338,22 @@
       "constraintName": "projectlog_ai_usage_ibfk_1"
     },
     {
+      "child": "projectlog_feedback_requests",
+      "columnName": "user_id",
+      "parent": "projectlog_users",
+      "parentColumn": "uid",
+      "deleteRule": "CASCADE",
+      "constraintName": "projectlog_feedback_requests_ibfk_1"
+    },
+    {
+      "child": "projectlog_feedback_requests",
+      "columnName": "node_id",
+      "parent": "nodes",
+      "parentColumn": "id",
+      "deleteRule": "CASCADE",
+      "constraintName": "projectlog_feedback_requests_ibfk_2"
+    },
+    {
       "child": "projectlog_member_epochs",
       "columnName": "uid",
       "parent": "projectlog_users",
@@ -2158,6 +2400,14 @@
       "parentColumn": "uid",
       "deleteRule": "CASCADE",
       "constraintName": "projects_ibfk_1"
+    },
+    {
+      "child": "repository_analyses",
+      "columnName": "feedback_id",
+      "parent": "feedbacks",
+      "parentColumn": "id",
+      "deleteRule": "CASCADE",
+      "constraintName": "fk_repository_analysis_feedback"
     },
     {
       "child": "todos",
@@ -2313,6 +2563,20 @@
     },
     {
       "tableName": "feedback_actions",
+      "name": "fk_action_feedback_node",
+      "columnName": "feedback_id",
+      "nonUnique": 1,
+      "position": 1
+    },
+    {
+      "tableName": "feedback_actions",
+      "name": "fk_action_feedback_node",
+      "columnName": "node_id",
+      "nonUnique": 1,
+      "position": 2
+    },
+    {
+      "tableName": "feedback_actions",
       "name": "node_id",
       "columnName": "node_id",
       "nonUnique": 1,
@@ -2329,6 +2593,13 @@
       "tableName": "feedback_actions",
       "name": "result",
       "columnName": "result",
+      "nonUnique": 1,
+      "position": 1
+    },
+    {
+      "tableName": "feedbacks",
+      "name": "fk_feedback_revision",
+      "columnName": "revision_id",
       "nonUnique": 1,
       "position": 1
     },
@@ -2379,6 +2650,20 @@
       "name": "selected",
       "columnName": "node_id",
       "nonUnique": 1,
+      "position": 2
+    },
+    {
+      "tableName": "feedbacks",
+      "name": "uq_feedback_id_node",
+      "columnName": "id",
+      "nonUnique": 0,
+      "position": 1
+    },
+    {
+      "tableName": "feedbacks",
+      "name": "uq_feedback_id_node",
+      "columnName": "node_id",
+      "nonUnique": 0,
       "position": 2
     },
     {
@@ -2508,27 +2793,6 @@
       "position": 3
     },
     {
-      "tableName": "portfolio_categories",
-      "name": "PRIMARY",
-      "columnName": "id",
-      "nonUnique": 0,
-      "position": 1
-    },
-    {
-      "tableName": "portfolio_categories",
-      "name": "user_id",
-      "columnName": "user_id",
-      "nonUnique": 0,
-      "position": 1
-    },
-    {
-      "tableName": "portfolio_categories",
-      "name": "user_id",
-      "columnName": "name_key",
-      "nonUnique": 0,
-      "position": 2
-    },
-    {
       "tableName": "portfolio_contacts",
       "name": "PRIMARY",
       "columnName": "portfolio_id",
@@ -2607,16 +2871,16 @@
     },
     {
       "tableName": "portfolios",
-      "name": "fk_portfolio_project",
-      "columnName": "project_id",
-      "nonUnique": 1,
+      "name": "PRIMARY",
+      "columnName": "id",
+      "nonUnique": 0,
       "position": 1
     },
     {
       "tableName": "portfolios",
-      "name": "PRIMARY",
-      "columnName": "id",
-      "nonUnique": 0,
+      "name": "project_id",
+      "columnName": "project_id",
+      "nonUnique": 1,
       "position": 1
     },
     {
@@ -2653,6 +2917,13 @@
       "columnName": "minute_slot",
       "nonUnique": 0,
       "position": 2
+    },
+    {
+      "tableName": "projectlog_ai_slots",
+      "name": "PRIMARY",
+      "columnName": "id",
+      "nonUnique": 0,
+      "position": 1
     },
     {
       "tableName": "projectlog_ai_usage",
@@ -2711,6 +2982,62 @@
       "position": 1
     },
     {
+      "tableName": "projectlog_feedback_requests",
+      "name": "node_id",
+      "columnName": "node_id",
+      "nonUnique": 1,
+      "position": 1
+    },
+    {
+      "tableName": "projectlog_feedback_requests",
+      "name": "PRIMARY",
+      "columnName": "user_id",
+      "nonUnique": 0,
+      "position": 1
+    },
+    {
+      "tableName": "projectlog_feedback_requests",
+      "name": "PRIMARY",
+      "columnName": "request_id",
+      "nonUnique": 0,
+      "position": 2
+    },
+    {
+      "tableName": "projectlog_feedback_requests",
+      "name": "user_id",
+      "columnName": "user_id",
+      "nonUnique": 1,
+      "position": 1
+    },
+    {
+      "tableName": "projectlog_feedback_requests",
+      "name": "user_id",
+      "columnName": "status",
+      "nonUnique": 1,
+      "position": 2
+    },
+    {
+      "tableName": "projectlog_feedback_requests",
+      "name": "user_id",
+      "columnName": "updated_at",
+      "nonUnique": 1,
+      "position": 3
+    },
+    {
+      "tableName": "projectlog_guest_suggestions",
+      "name": "inbox_date",
+      "columnName": "submitted_at",
+      "nonUnique": 1,
+      "position": 1
+    },
+    {
+      "tableName": "projectlog_guest_suggestions",
+      "name": "inbox_date",
+      "columnName": "id",
+      "nonUnique": 1,
+      "position": 2
+    },
+    {
       "tableName": "projectlog_guest_suggestions",
       "name": "PRIMARY",
       "columnName": "id",
@@ -2751,6 +3078,20 @@
       "columnName": "uid",
       "nonUnique": 1,
       "position": 1
+    },
+    {
+      "tableName": "projectlog_suggestions",
+      "name": "inbox_date",
+      "columnName": "submitted_at",
+      "nonUnique": 1,
+      "position": 1
+    },
+    {
+      "tableName": "projectlog_suggestions",
+      "name": "inbox_date",
+      "columnName": "id",
+      "nonUnique": 1,
+      "position": 2
     },
     {
       "tableName": "projectlog_suggestions",
@@ -2835,6 +3176,13 @@
       "columnName": "status",
       "nonUnique": 1,
       "position": 2
+    },
+    {
+      "tableName": "repository_analyses",
+      "name": "PRIMARY",
+      "columnName": "feedback_id",
+      "nonUnique": 0,
+      "position": 1
     },
     {
       "tableName": "todos",

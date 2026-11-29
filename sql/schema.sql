@@ -2,6 +2,13 @@
 
 -- Parent tables precede dependent tables. Live sequence counters are reset for a fresh installation.
 
+CREATE TABLE `projectlog_ai_slots` (
+  `id` tinyint unsigned NOT NULL,
+  `lease_token` char(36) DEFAULT NULL,
+  `expires_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `projectlog_dashboard_settings` (
   `id` tinyint unsigned NOT NULL,
   `layout` json NOT NULL,
@@ -12,8 +19,8 @@ CREATE TABLE `projectlog_guest_suggestions` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `message` text NOT NULL,
   `submitted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY `inbox_date` (`submitted_at`,`id`),
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `inbox_date` (`submitted_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `projectlog_member_settings` (
@@ -42,16 +49,6 @@ CREATE TABLE `projectlog_users` (
   UNIQUE KEY `username` (`username`),
   UNIQUE KEY `google_subject` (`google_subject`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci AUTO_INCREMENT=10000;
-
-CREATE TABLE `portfolio_categories` (
-  `id` char(20) NOT NULL,
-  `user_id` int unsigned NOT NULL,
-  `name` varchar(40) NOT NULL,
-  `name_key` varbinary(255) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `user_id` (`user_id`,`name_key`),
-  CONSTRAINT `portfolio_categories_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `projectlog_users` (`uid`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `portfolio_pages` (
   `user_id` int unsigned NOT NULL,
@@ -92,9 +89,9 @@ CREATE TABLE `projectlog_suggestions` (
   `uid` int unsigned NOT NULL,
   `message` text NOT NULL,
   `submitted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY `inbox_date` (`submitted_at`,`id`),
   PRIMARY KEY (`id`),
   KEY `uid` (`uid`),
+  KEY `inbox_date` (`submitted_at`,`id`),
   CONSTRAINT `projectlog_suggestions_ibfk_1` FOREIGN KEY (`uid`) REFERENCES `projectlog_users` (`uid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -109,7 +106,6 @@ CREATE TABLE `projectlog_user_avatars` (
 
 CREATE TABLE `projectlog_workspaces` (
   `uid` int unsigned NOT NULL,
-  `legacy_records` json DEFAULT NULL,
   `version` int unsigned NOT NULL DEFAULT '0',
   `storage_version` tinyint unsigned NOT NULL DEFAULT '1',
   PRIMARY KEY (`uid`),
@@ -185,37 +181,9 @@ CREATE TABLE `portfolios` (
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`,`created_at`),
-  KEY `fk_portfolio_project` (`project_id`),
+  KEY `project_id` (`project_id`),
   CONSTRAINT `fk_portfolio_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL,
   CONSTRAINT `portfolios_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `projectlog_users` (`uid`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE `feedbacks` (
-  `id` char(36) NOT NULL,
-  `node_id` varchar(80) NOT NULL,
-  `public_id` varchar(100) NOT NULL,
-  `is_legacy` tinyint(1) NOT NULL DEFAULT '0',
-  `mode` varchar(40) NOT NULL,
-  `style` varchar(80) NOT NULL,
-  `request_content` text NOT NULL,
-  `content` mediumtext NOT NULL,
-  `selected` tinyint(1) NOT NULL DEFAULT '0',
-  `adopted_at` datetime(3) DEFAULT NULL,
-  `pinned` tinyint(1) NOT NULL DEFAULT '0',
-  `regenerated_from` char(36) DEFAULT NULL,
-  `next_node_id` varchar(80) DEFAULT NULL,
-  `highlights` json NOT NULL,
-  `underlines` json NOT NULL,
-  `sort_order` int unsigned NOT NULL,
-  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `node_id` (`node_id`,`public_id`),
-  KEY `selected` (`selected`,`node_id`),
-  KEY `regenerated_from` (`regenerated_from`),
-  KEY `next_node_id` (`next_node_id`),
-  CONSTRAINT `feedbacks_ibfk_1` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `feedbacks_ibfk_2` FOREIGN KEY (`regenerated_from`) REFERENCES `feedbacks` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `feedbacks_ibfk_3` FOREIGN KEY (`next_node_id`) REFERENCES `nodes` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `node_revisions` (
@@ -306,6 +274,73 @@ CREATE TABLE `portfolio_technologies` (
   CONSTRAINT `portfolio_technologies_ibfk_1` FOREIGN KEY (`portfolio_id`) REFERENCES `portfolios` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `projectlog_feedback_requests` (
+  `user_id` int unsigned NOT NULL,
+  `request_id` char(36) NOT NULL,
+  `generation` int unsigned NOT NULL,
+  `node_id` varchar(80) NOT NULL,
+  `fingerprint` char(64) NOT NULL,
+  `status` varchar(16) NOT NULL,
+  `payload` json DEFAULT NULL,
+  `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`user_id`,`request_id`),
+  KEY `user_id` (`user_id`,`status`,`updated_at`),
+  KEY `node_id` (`node_id`),
+  CONSTRAINT `projectlog_feedback_requests_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `projectlog_users` (`uid`) ON DELETE CASCADE,
+  CONSTRAINT `projectlog_feedback_requests_ibfk_2` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `feedbacks` (
+  `id` char(36) NOT NULL,
+  `node_id` varchar(80) NOT NULL,
+  `public_id` varchar(100) NOT NULL,
+  `revision_id` char(36) DEFAULT NULL,
+  `is_legacy` tinyint(1) NOT NULL DEFAULT '0',
+  `mode` varchar(40) NOT NULL,
+  `style` varchar(80) NOT NULL,
+  `request_content` text NOT NULL,
+  `content` mediumtext NOT NULL,
+  `selected` tinyint(1) NOT NULL DEFAULT '0',
+  `adopted_at` datetime(3) DEFAULT NULL,
+  `pinned` tinyint(1) NOT NULL DEFAULT '0',
+  `regenerated_from` char(36) DEFAULT NULL,
+  `next_node_id` varchar(80) DEFAULT NULL,
+  `highlights` json NOT NULL,
+  `underlines` json NOT NULL,
+  `sort_order` int unsigned NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `node_id` (`node_id`,`public_id`),
+  UNIQUE KEY `uq_feedback_id_node` (`id`,`node_id`),
+  KEY `selected` (`selected`,`node_id`),
+  KEY `fk_feedback_revision` (`revision_id`),
+  KEY `regenerated_from` (`regenerated_from`),
+  KEY `next_node_id` (`next_node_id`),
+  CONSTRAINT `feedbacks_ibfk_1` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `feedbacks_ibfk_2` FOREIGN KEY (`regenerated_from`) REFERENCES `feedbacks` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `feedbacks_ibfk_3` FOREIGN KEY (`next_node_id`) REFERENCES `nodes` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_feedback_revision` FOREIGN KEY (`revision_id`) REFERENCES `node_revisions` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `node_files` (
+  `id` char(36) NOT NULL,
+  `node_id` varchar(80) NOT NULL,
+  `revision_id` char(36) DEFAULT NULL,
+  `original_name` varchar(255) NOT NULL,
+  `stored_name` varchar(255) NOT NULL,
+  `file_path` varchar(255) NOT NULL,
+  `file_type` varchar(80) NOT NULL,
+  `file_size` bigint unsigned NOT NULL DEFAULT '0',
+  `sort_order` int unsigned NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `node_id` (`node_id`,`stored_name`),
+  KEY `stored_name` (`stored_name`),
+  KEY `revision_id` (`revision_id`),
+  CONSTRAINT `node_files_ibfk_1` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `node_files_ibfk_2` FOREIGN KEY (`revision_id`) REFERENCES `node_revisions` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `alerts` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int unsigned NOT NULL,
@@ -338,27 +373,9 @@ CREATE TABLE `feedback_actions` (
   KEY `feedback_id` (`feedback_id`,`created_at`),
   KEY `node_id` (`node_id`),
   KEY `result` (`result`),
-  CONSTRAINT `feedback_actions_ibfk_1` FOREIGN KEY (`feedback_id`) REFERENCES `feedbacks` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `feedback_actions_ibfk_2` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE `node_files` (
-  `id` char(36) NOT NULL,
-  `node_id` varchar(80) NOT NULL,
-  `revision_id` char(36) DEFAULT NULL,
-  `original_name` varchar(255) NOT NULL,
-  `stored_name` varchar(255) NOT NULL,
-  `file_path` varchar(255) NOT NULL,
-  `file_type` varchar(80) NOT NULL,
-  `file_size` bigint unsigned NOT NULL DEFAULT '0',
-  `sort_order` int unsigned NOT NULL,
-  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `node_id` (`node_id`,`stored_name`),
-  KEY `stored_name` (`stored_name`),
-  KEY `revision_id` (`revision_id`),
-  CONSTRAINT `node_files_ibfk_1` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `node_files_ibfk_2` FOREIGN KEY (`revision_id`) REFERENCES `node_revisions` (`id`) ON DELETE SET NULL
+  KEY `fk_action_feedback_node` (`feedback_id`,`node_id`),
+  CONSTRAINT `feedback_actions_ibfk_1` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_action_feedback_node` FOREIGN KEY (`feedback_id`, `node_id`) REFERENCES `feedbacks` (`id`, `node_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `projectlog_ai_usage` (
@@ -370,6 +387,11 @@ CREATE TABLE `projectlog_ai_usage` (
   `input_tokens` int unsigned DEFAULT NULL,
   `output_tokens` int unsigned DEFAULT NULL,
   `total_tokens` int unsigned DEFAULT NULL,
+  `analysis_type` varchar(20) DEFAULT NULL,
+  `prompt_version` varchar(160) DEFAULT NULL,
+  `analysis_depth` varchar(20) DEFAULT NULL,
+  `reasoning_effort` varchar(20) DEFAULT NULL,
+  `max_output_tokens` int unsigned DEFAULT NULL,
   `project_id` varchar(80) DEFAULT NULL,
   `node_id` varchar(80) DEFAULT NULL,
   `feedback_id` char(36) DEFAULT NULL,
@@ -385,6 +407,24 @@ CREATE TABLE `projectlog_ai_usage` (
   CONSTRAINT `fk_ai_usage_node_id` FOREIGN KEY (`node_id`) REFERENCES `nodes` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_ai_usage_project_id` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL,
   CONSTRAINT `projectlog_ai_usage_ibfk_1` FOREIGN KEY (`uid`) REFERENCES `projectlog_users` (`uid`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `repository_analyses` (
+  `feedback_id` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `repository_url` varchar(2048) NOT NULL,
+  `repository_name` varchar(255) NOT NULL,
+  `commit_sha` char(40) NOT NULL,
+  `ref_name` varchar(255) NOT NULL,
+  `scope` varchar(2048) NOT NULL,
+  `analyzed_files` json NOT NULL,
+  `excluded_count` int unsigned NOT NULL,
+  `eligible_count` int unsigned NOT NULL,
+  `coverage` json NOT NULL,
+  `model` varchar(100) NOT NULL,
+  `reasoning_effort` varchar(20) NOT NULL,
+  `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`feedback_id`),
+  CONSTRAINT `fk_repository_analysis_feedback` FOREIGN KEY (`feedback_id`) REFERENCES `feedbacks` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `todos` (
@@ -414,11 +454,11 @@ CREATE TABLE `activity_logs` (
   `user_id` int unsigned NOT NULL,
   `project_id` varchar(80) DEFAULT NULL,
   `node_id` varchar(80) DEFAULT NULL,
+  `todo_id` varchar(80) DEFAULT NULL,
   `activity_type` varchar(40) NOT NULL,
   `description` text NOT NULL,
   `progress` tinyint unsigned DEFAULT NULL,
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  `todo_id` varchar(80) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`,`created_at`),
   KEY `project_id` (`project_id`,`created_at`),
@@ -431,25 +471,4 @@ CREATE TABLE `activity_logs` (
   CONSTRAINT `fk_activity_todo` FOREIGN KEY (`todo_id`) REFERENCES `todos` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE projectlog_feedback_requests (
-      user_id INT UNSIGNED NOT NULL, request_id CHAR(36) NOT NULL, generation INT UNSIGNED NOT NULL,
-      node_id VARCHAR(80) NOT NULL, fingerprint CHAR(64) NOT NULL,
-      status VARCHAR(16) NOT NULL, payload JSON,
-      updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-      PRIMARY KEY (user_id, request_id), INDEX (user_id, status, updated_at),
-      FOREIGN KEY (user_id) REFERENCES projectlog_users(uid) ON DELETE CASCADE,
-      FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE projectlog_ai_slots (
-      id TINYINT UNSIGNED PRIMARY KEY, lease_token CHAR(36), expires_at DATETIME(3)
-    ) ENGINE=InnoDB;
-INSERT INTO projectlog_ai_slots (id) VALUES (1),(2),(3),(4),(5),(6),(7),(8);
-
--- ERD integrity upgrade. The next export will fold these into CREATE TABLE statements.
-ALTER TABLE feedbacks ADD COLUMN revision_id CHAR(36) DEFAULT NULL,
-  ADD UNIQUE KEY uq_feedback_id_node (id, node_id),
-  ADD CONSTRAINT fk_feedback_revision FOREIGN KEY (revision_id) REFERENCES node_revisions(id) ON DELETE SET NULL;
-ALTER TABLE feedback_actions ADD CONSTRAINT fk_action_feedback_node
-  FOREIGN KEY (feedback_id, node_id) REFERENCES feedbacks(id, node_id) ON DELETE CASCADE;
-ALTER TABLE feedback_actions DROP FOREIGN KEY feedback_actions_ibfk_1;
+INSERT IGNORE INTO projectlog_ai_slots (id) VALUES (1),(2),(3),(4),(5),(6),(7),(8);

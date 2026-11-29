@@ -24,7 +24,7 @@ const uploader = multer({
   limits: { files: maxFiles, fileSize: maxFileBytes, fields: 30, fieldSize: 64 * 1024, parts: 38 },
   fileFilter: (req, file, callback) => {
     const type = extensionTypes[path.extname(file.originalname).toLowerCase()];
-    callback(type ? null : uploadError('ZIP, PNG, JPG, GIF, WEBP 형식의 파일을 선택하세요.'), Boolean(type));
+    callback(type ? null : uploadError('지원하는 이미지, ZIP, PDF, DOCX, XLSX, 텍스트·코드·데이터 파일을 선택하세요.'), Boolean(type));
   }
 }).array('files', maxFiles);
 

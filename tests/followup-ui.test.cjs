@@ -34,7 +34,7 @@ test('update history appends cursor pages, retries failed pages and avoids repea
   const context = {
     document: {
       getElementById: id => id === 'settings-dialog' ? dialog : panels[id] || null,
-      querySelector: () => opener, createElement: element
+      querySelector: () => opener, querySelectorAll: () => [opener], createElement: element
     },
     fetch: async url => {
       calls.push(url);
