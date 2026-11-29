@@ -218,10 +218,10 @@ async function collectGitHubSource(input, { question = '', selectFiles, fetchImp
 function sourceCoverage(source) {
   if (!source) return '';
   const safe = value => String(value).replace(/[`<>\r\n]/g, '');
-  const lines = ['---', '**GitHub 검토 범위**'];
+  const lines = ['---', '**GitHub 전달 범위**'];
   if (source.commit) lines.push('기준: `' + safe(source.repository) + '@' + source.commit + '`');
   if (source.files.length) {
-    lines.push('검토 파일: ' + source.files.map(file => '`' + safe(file.path) + '`').join(', '));
+    lines.push('전달 파일: ' + source.files.map(file => '`' + safe(file.path) + '`').join(', '));
     lines.push(source.mode === 'all-eligible' ? '크기·형식·민감 파일 필터를 통과한 파일을 수집했습니다.' : '입력 예산 안에서 선택한 파일만 수집했습니다.');
   }
   if (source.excludedCount) lines.push('제외 파일: ' + source.excludedCount + '개 (형식·크기·민감 파일 등).');
